@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     assert page.locator('#answered-number').inner_text()=='1'
     assert int(page.evaluate('JSON.parse(tdata.get("interval-trainer-review-v1")).totalAnswers'))==1
     undo_box=page.locator('#undo-answer').bounding_box();next_box=page.locator('#next-question').bounding_box()
-    assert undo_box['x']+undo_box['width']<next_box['x'] and undo_box['x']+undo_box['width']/2<width*.4
+    assert undo_box['x']+undo_box['width']<next_box['x'] and undo_box['x']+undo_box['width']/2<viewport['width']*.4
     page.locator('#undo-answer').click()
     assert page.locator('#answered-number').inner_text()=='0'
     assert int(page.evaluate('JSON.parse(tdata.get("interval-trainer-review-v1")).totalAnswers'))==0
