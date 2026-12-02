@@ -55,6 +55,14 @@ with sync_playwright() as pw:
     page.locator('.answer-button').nth(0).click()
     assert page.locator('#answered-number').inner_text()=='1'
     assert int(page.evaluate('JSON.parse(tdata.get("interval-trainer-review-v1")).totalAnswers'))==1
+    undo_box=page.locator('#undo-answer').bounding_box();next_box=page.locator('#next-question').bounding_box()
+    assert undo_box['x']+undo_box['width']<next_box['x'] and undo_box['x']+undo_box['width']/2<width*.4
+    page.locator('#undo-answer').click()
+    assert page.locator('#answered-number').inner_text()=='0'
+    assert int(page.evaluate('JSON.parse(tdata.get("interval-trainer-review-v1")).totalAnswers'))==0
+    page.locator('.answer-button').nth(0).click()
+    assert page.locator('#answered-number').inner_text()=='1'
+    assert int(page.evaluate('JSON.parse(tdata.get("interval-trainer-review-v1")).totalAnswers'))==1
     page.locator('#open-settings').click()
     page.wait_for_function("!document.querySelector('#settings-dialog').classList.contains('motion-dialog-opening')")
     drawer=page.locator('#settings-dialog');drawer_box=drawer.bounding_box()

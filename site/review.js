@@ -93,7 +93,12 @@
     }
     for (const h of (Array.isArray(raw.history) ? raw.history.slice(-MAX_HISTORY) : [])) {
       if (!h || !isValid(h.actual) || !(isValid(h.chosen) || (h.chosen === null && h.revealed === true))) continue;
-      data.history.push({at: num(h.at, 0, 8640000000000000), actual: h.actual, chosen: h.chosen, revealed: h.revealed===true,
+      const rollback=h.rollback&&typeof h.rollback==='object'?{
+        card:h.rollback.card&&typeof h.rollback.card==='object'?normalizedCard(h.rollback.card):null,
+        directionalCard:h.rollback.directionalCard&&typeof h.rollback.directionalCard==='object'?normalizedCard(h.rollback.directionalCard):null
+      }:null;
+      data.history.push({id:typeof h.id==='string'&&h.id.length<=120?h.id:null,rollback,
+        at: num(h.at, 0, 8640000000000000), actual: h.actual, chosen: h.chosen, revealed: h.revealed===true,
         hinted: !!h.hinted, low: num(h.low, 0, 127), high: num(h.high, 0, 127),
         responseMs: Number.isFinite(h.responseMs) ? num(h.responseMs, 0, 3600000) : null,
         direction: [-1,0,1].includes(h.direction) ? h.direction : null,
@@ -141,6 +146,7 @@
     let data = newStore(); data.cardRange = maxIndex+1;
     let lastSaved = null;
     let storageWarning = '';
+    let recordSerial=0;
     if (available) {
       try { lastSaved = storage.getItem(key); if (lastSaved) data = normalizeStore(JSON.parse(lastSaved), maxIndex); }
       catch { storageWarning = '检测到损坏的旧记录，原始存储没有被自动删除。请先导出备份再继续练习。'; available = false; }
@@ -203,7 +209,12 @@
       now=num(now,0,8640000000000000);
       const ms=Number.isFinite(responseMs)?num(responseMs,0,3600000):null;
       const correct=!revealed && actual===chosen;
+      const recordId=`${now.toString(36)}-${Math.random().toString(36).slice(2)}-${(++recordSerial).toString(36)}`;
       mutate(data => {
+        for(const previous of data.history)previous.rollback=null;
+        const directionalKey=directional?directionKey(actual,direction):null;
+        const rollback={card:data.cards[actual]?{...data.cards[actual]}:null,
+          directionalCard:directional&&data.directionalCards[directionalKey]?{...data.directionalCards[directionalKey]}:null};
         data.totalAnswers++;
         const c=schedule(data.cards[actual]||blankCard(),correct,hinted,now,data.totalAnswers);
         if(responseSensitive)recordResponseTime(c,ms);
@@ -218,7 +229,7 @@
           data.directionalCards[dk]=schedule(data.directionalCards[dk]||blankCard(),correct,hinted,now,data.totalAnswers);
           addDirectionalDay(data.directionalDaily,now,dk,correct);
         }
-        data.history.push({at:now,actual,chosen,revealed:!!revealed,hinted:!!hinted,low,high,
+        data.history.push({id:recordId,rollback,at:now,actual,chosen,revealed:!!revealed,hinted:!!hinted,low,high,
           responseMs:ms,direction,firstMode,timbre});
         if(data.history.length>MAX_HISTORY)data.history.splice(0,data.history.length-MAX_HISTORY);
         const today=dayKey(now),d=data.daily[today]||blankDay();
@@ -226,7 +237,57 @@
         for(const k of Object.keys(data.daily).sort().slice(0,Math.max(0,Object.keys(data.daily).length-MAX_DAYS)))delete data.daily[k];
         if(directional)for(const k of Object.keys(data.directionalDaily).sort().slice(0,Math.max(0,Object.keys(data.directionalDaily).length-MAX_DAYS)))delete data.directionalDaily[k];
       });
-      return {correct,dueAt:directional?data.directionalCards[directionKey(actual,direction)]?.dueAt:data.cards[actual]?.dueAt};
+      return {correct,recordId,dueAt:directional?data.directionalCards[directionKey(actual,direction)]?.dueAt:data.cards[actual]?.dueAt};
+    }
+    async function undoRecord(recordId) {
+      if(typeof recordId!=='string'||!recordId)return false;
+      let removed=false;
+      const saved=mutate(data=>{
+        const entry=data.history.at(-1);
+        if(!entry||entry.id!==recordId||!entry.rollback)return data;
+        const correct=!entry.revealed&&entry.actual===entry.chosen;
+        data.totalAnswers=Math.max(0,data.totalAnswers-1);
+        if(entry.rollback.card)data.cards[entry.actual]=normalizedCard(entry.rollback.card);
+        else delete data.cards[entry.actual];
+        if(directional){
+          const key=directionKey(entry.actual,entry.direction);
+          if(entry.rollback.directionalCard)data.directionalCards[key]=normalizedCard(entry.rollback.directionalCard);
+          else delete data.directionalCards[key];
+          const directionDay=data.directionalDaily[dayKey(entry.at)],directionRow=directionDay?.[key];
+          if(directionRow){
+            directionRow.answered=Math.max(0,directionRow.answered-1);
+            if(correct)directionRow.correct=Math.max(0,directionRow.correct-1);
+            if(!directionRow.answered)delete directionDay[key];
+            if(!Object.keys(directionDay).length)delete data.directionalDaily[dayKey(entry.at)];
+          }
+        }
+        if(!correct&&isValid(entry.chosen)){
+          const pair=`${entry.actual}>${entry.chosen}`,count=(data.confusions[pair]||0)-1;
+          if(count>0)data.confusions[pair]=count;else delete data.confusions[pair];
+        }
+        const day=dayKey(entry.at),daily=data.daily[day];
+        if(daily){
+          daily.answered=Math.max(0,daily.answered-1);
+          if(correct)daily.correct=Math.max(0,daily.correct-1);
+          if(entry.hinted)daily.hints=Math.max(0,daily.hints-1);
+          if(entry.responseMs!==null){daily.responseTotal=Math.max(0,daily.responseTotal-entry.responseMs);daily.responseCount=Math.max(0,daily.responseCount-1);}
+          const interval=daily.intervals[entry.actual];
+          if(interval){
+            interval.answered=Math.max(0,interval.answered-1);
+            if(correct)interval.correct=Math.max(0,interval.correct-1);
+            if(!interval.answered)delete daily.intervals[entry.actual];
+          }
+          if(!daily.answered&&!daily.skipped)delete data.daily[day];
+        }
+        data.history.pop();removed=true;return data;
+      });
+      if(!saved||!removed)return false;
+      if(typeof storage?.flush==='function'){
+        try{await storage.flush();}catch{sync();return false;}
+        sync();
+        return !data.history.some(entry=>entry.id===recordId);
+      }
+      return true;
     }
     function skip({now = Date.now()} = {}) {
       mutate(data => {
@@ -353,7 +414,7 @@
       return analysis();
     }
     function reset() {mutate(() => {const next=newStore();next.cardRange=maxIndex+1;initializeDirectional(next);return next;});}
-    return {record,skip,choose,analysis,statistics,importJson,reset,
+    return {record,undoRecord,skip,choose,analysis,statistics,importJson,reset,
       exportJson:()=>{sync();return JSON.stringify(data,null,2);}, snapshot:()=>{sync();return JSON.parse(JSON.stringify(data));},
       get storageAvailable(){return available && storage?.available!==false;}
     };

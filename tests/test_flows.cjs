@@ -33,6 +33,31 @@ test('和声与旋律分别保存作答，刷新后仍各保留一次', async ()
   app.assertNoErrors(); reloaded.assertNoErrors();
 });
 
+test('和声与旋律答题后的误触可撤回本题记录并重新作答', async () => {
+  const app=await createApp();
+  for(const [entry,key] of [['home-harmonic','harmonic'],['home-melodic','melodic']]){
+    await app.click(entry);
+    const question=app.get('question-number').textContent;
+    await app.answer('answer-grid',4);
+    assert.equal((await app.backup())[key].totalAnswers,1);
+    assert(!app.get('undo-answer').classList.contains('hidden'));
+    assert(!app.get('next-question').classList.contains('hidden'));
+    await app.click('undo-answer');
+    const rolledBack=await app.backup();
+    assert.equal(rolledBack[key].totalAnswers,0);
+    assert.equal(rolledBack[key].history.length,0);
+    assert.equal(app.get('question-number').textContent,question,'撤回不能换成另一道题');
+    assert(app.get('undo-answer').classList.contains('hidden'));
+    assert(app.get('next-question').classList.contains('hidden'));
+    assert(!app.get('reveal-answer').classList.contains('hidden'));
+    assert(app.get('answer-grid').querySelectorAll('button').every(button=>!button.disabled));
+    await app.answer('answer-grid',4);
+    assert.equal((await app.backup())[key].totalAnswers,1,'重答后只保留一份题目记录');
+    await app.click('back-home');
+  }
+  app.assertNoErrors();
+});
+
 test('先保存再打开另一个窗口，新的窗口可以在已有成绩上继续累计', async () => {
   const first = await createApp();
   await first.click('home-harmonic'); await first.answer('answer-grid', 4);

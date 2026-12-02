@@ -116,7 +116,7 @@ const site=path.join(__dirname,'../site');
    await page.selectOption('#stats-period',range);
    if(!await page.locator('#stats-period').isVisible())throw Error('note statistics date filter hidden');
    const calendarCount=await page.locator('#stats-calendar .stats-heat').count();
-   if(calendarCount<49||calendarCount%7!==0)throw Error('note statistics calendar must show seven-day columns');
+   if(range==='all'?(calendarCount<49||calendarCount%7!==0):calendarCount!==Number(range))throw Error('note statistics calendar must match the selected date range');
    if(await page.locator('#stats-performance-title').textContent()!=='各音符表现')throw Error('note statistics title');
    const noteText=await page.locator('#stats-intervals').textContent();
    if(!noteText.includes('高音谱号')||!noteText.includes('低音谱号'))throw Error('clef breakdown missing');
