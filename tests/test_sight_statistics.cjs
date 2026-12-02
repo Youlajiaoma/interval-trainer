@@ -36,7 +36,7 @@ test('音符空记录使用共用概览、每列七格的自适应日历和空�
   assert.equal(app.get('stats-performance-title').textContent, '各音符表现');
   assert.equal(app.get('stats-confusions-title').textContent, '易混淆音符');
   const emptyCalendarCount=app.get('stats-calendar').children[0].children[0].children.length;
-  assert.equal(emptyCalendarCount,30,'近30天视图的日历应和练习天数统计使用相同范围');
+  assert(emptyCalendarCount>=49 && emptyCalendarCount%7===0);
   assert.match(app.get('stats-trend').textContent, /没有答题记录/);
   assert.match(app.get('stats-intervals').textContent, /各音符的正确率/);
   assert.match(app.get('stats-storage-warning').textContent, /IndexedDB/);
@@ -77,15 +77,6 @@ test('calendar heatmap maps the least active day to light purple and the most ac
   assert.deepEqual(levels,['1','2','3','4','5','6','7']);
 });
 
-test('selected practice-day statistic and heatmap use the same date range', async t => {
-  const app=await open(t,Array.from({length:40},(_,index)=>({clef:'treble',day:index-39})));
-  await period(app,30);
-  const s=view(app,30),squares=app.get('stats-calendar').children[0].children[0].children;
-  assert.equal(s.practiceDays,30);
-  assert.equal(squares.length,30);
-  assert.equal(squares.filter(square=>square.dataset.level!=='0').length,s.practiceDays);
-});
-
 test('calendar heatmap uses the same seven purple shades in both stylesheets, from light to deep', () => {
   const stylesheets=['styles.css','theme.css'].map(file=>
     fs.readFileSync(path.join(__dirname,'../site',file),'utf8'));
@@ -118,7 +109,7 @@ test('音符高低音交替练习合并连续天数，断一天后重新计数�
   assert.equal(statistics(1, NOW).streak, 4, '连续练习沿用其他模块的全历史含义');
 });
 
-test('音符近 7、30、90 天与全部时间同步筛选总数、表现、误认、历史和日历', async t => {
+test('音符近 7、30、90 天与全部时间同步筛选总数、表现、误认和历史，日历仍按宽度显示七天一列', async t => {
   const app = await open(t, [
     {clef:'treble'}, {clef:'bass', day:-6, chosen:16}, {clef:'treble', day:-7},
     {clef:'bass', day:-29}, {clef:'treble', day:-30, chosen:16},
@@ -131,9 +122,8 @@ test('音符近 7、30、90 天与全部时间同步筛选总数、表现、误�
     assert.equal(s.byInterval.reduce((sum,row) => sum+row.answered,0), answered);
     assert.equal(s.confusions.reduce((sum,row) => sum+row.count,0), wrong);
     const squares = app.get('stats-calendar').children[0].children[0].children;
-    if(range==='all')assert(squares.length>=49&&squares.length%7===0);
-    else assert.equal(squares.length,range);
-    assert.equal(squares.filter(square => square.dataset.level !== '0').length,range==='all'?5:s.practiceDays);
+    assert(squares.length>=49 && squares.length%7===0);
+    assert.equal(squares.filter(square => square.dataset.level !== '0').length, 5);
   }
 });
 

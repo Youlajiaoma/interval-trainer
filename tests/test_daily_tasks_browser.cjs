@@ -72,13 +72,10 @@ const controls = {
         await page.waitForFunction(id=>TonaloomDailyTasks.progress(id).count===10,id);
         assert(await page.locator('#daily-practice-check').evaluate(element=>element.classList.contains('is-complete')));
         if(id==='harmonic'||id==='melodic'){
-          const undo=await page.locator('#undo-answer').boundingBox();
           const right=await page.locator('#next-question').boundingBox();
-          assert(undo.x+undo.width<right.x&&undo.x+undo.width/2<width*.4,'误触应在左侧，下一题保持在右侧');
-          await page.click('#undo-answer');
-          await page.waitForFunction(id=>TonaloomDailyTasks.progress(id).count===9,id);
-          await page.click(reveal);
-          await page.waitForFunction(id=>TonaloomDailyTasks.progress(id).count===10,id);
+          assert(right.x>left.x+left.width+30,'下一题必须与显示答案分开');
+          await page.mouse.click(left.x+left.width/2,left.y+left.height/2);
+          assert.equal(await page.evaluate(id=>TonaloomDailyTasks.progress(id).count,id),10);
           await page.click('#next-question');
           await page.mouse.click(right.x+right.width/2,right.y+right.height/2);
           assert.equal(await page.evaluate(id=>TonaloomDailyTasks.progress(id).count,id),10,'连续点下一题不得意外查看答案');

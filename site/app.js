@@ -70,7 +70,7 @@
   let statsUi = null;
   let hintUsed = false;
   let firstPlayAt = null;
-  const state = { current: null, previous: null, options: [], questionNo: 0, answered: 0, correct: 0, selected: null, submitted: false, revealed:false, hasPlayed: false, playingTimeout: null, undoRecordId:null, undoCorrect:false, undoManager:null, undoMode:null, undoing:false };
+  const state = { current: null, previous: null, options: [], questionNo: 0, answered: 0, correct: 0, selected: null, submitted: false, revealed:false, hasPlayed: false, playingTimeout: null };
   const audio = window.TonaloomAudio.createChannel(settings.volume / 100 * .8);
   let toastTimeout = null;
   let currentScreen = 'home';
@@ -484,10 +484,7 @@
     hintUsed=false;firstPlayAt=null;
     state.options=logic.INTERVALS.filter(i=>candidates.includes(i.semitones));
     $('reveal-answer').classList.remove('hidden');
-    $('next-question').classList.add('hidden');$('next-question').disabled=false;
-    $('undo-answer').classList.add('hidden');$('undo-answer').disabled=false;
-    state.undoRecordId=null;state.undoCorrect=false;state.undoManager=null;state.undoMode=null;state.undoing=false;
-    $('play-label').textContent='播放';
+    $('next-question').classList.add('hidden');$('play-label').textContent='播放';
     setAudioStatus('');renderAnswerCaption();drawAnswerButtons();updateStats();syncHintButton();
     return true;
   }
@@ -502,45 +499,21 @@
     if (state.revealed) state.selected = null;
     const session = sessions[settings.mode];
     session.answered++;
-    const correct=!state.revealed&&state.selected===state.current.semitones;
-    if(correct)session.correct++;
-    const result=review.record({ actual: state.current.semitones, chosen: state.selected,
+    if (!state.revealed && state.selected === state.current.semitones) session.correct++;
+    review.record({ actual: state.current.semitones, chosen: state.selected,
       revealed: state.revealed, hinted: hintUsed,
       low: state.current.low, high: state.current.high,
       direction: settings.mode === 'melodic' ? state.current.direction : null,
       firstMode: settings.mode === 'melodic' ? 'user-recording' : null,
       timbre: settings.mode === 'melodic' ? state.current.timbre : null,
       responseMs: firstPlayAt === null ? null : Math.max(0, Date.now() - firstPlayAt) });
-    state.undoRecordId=result.recordId;state.undoCorrect=correct;state.undoManager=review;state.undoMode=settings.mode;
     if (!review.storageAvailable) toast('当前设备无法持久保存学习记录，请检查存储权限');
     renderFeedback(); updateStats(); renderAnswerCaption(); syncHintButton();
     $('reveal-answer').classList.add('hidden');
-    $('undo-answer').classList.remove('hidden');$('undo-answer').disabled=false;
     $('next-question').classList.remove('hidden');
   }
-  async function undoAnswer() {
-    if(!state.submitted||!state.undoRecordId||state.undoing)return;
-    state.undoing=true;$('undo-answer').disabled=true;$('next-question').disabled=true;
-    const undone=await state.undoManager.undoRecord(state.undoRecordId);
-    if(!undone){
-      state.undoing=false;$('undo-answer').disabled=false;$('next-question').disabled=false;
-      toast('这条记录已发生变化，暂时无法撤回');return;
-    }
-    const session=sessions[state.undoMode];
-    session.answered=Math.max(0,session.answered-1);
-    if(state.undoCorrect)session.correct=Math.max(0,session.correct-1);
-    stopVoices();
-    state.selected=null;state.submitted=false;state.revealed=false;state.hasPlayed=false;
-    state.undoRecordId=null;state.undoCorrect=false;state.undoManager=null;state.undoMode=null;state.undoing=false;
-    hintUsed=false;firstPlayAt=null;
-    $('undo-answer').classList.add('hidden');$('undo-answer').disabled=false;
-    $('next-question').classList.add('hidden');$('next-question').disabled=false;$('reveal-answer').classList.remove('hidden');
-    $('play-label').textContent='播放';
-    renderFeedback();updateStats();renderAnswerCaption();syncHintButton();
-    window.TonaloomDailyTasks.render();
-  }
   function advanceQuestion() {
-    if (!state.submitted||state.undoing) return;
+    if (!state.submitted) return;
     if (newQuestion() && settings.autoPlayNext) void play('main');
   }
   function scheduleTone(sample, at, duration, gainMultiplier) {
@@ -650,7 +623,6 @@
     $('hint').addEventListener('click', () => play('hint'));
     $('submit-answer').addEventListener('click', () => submitAnswer(false));
     $('next-question').addEventListener('click', advanceQuestion);
-    $('undo-answer').addEventListener('click', undoAnswer);
     $('reveal-answer').addEventListener('click', () => submitAnswer(true));
   }
   function navigateBack() {

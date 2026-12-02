@@ -468,25 +468,6 @@ body.module-active .app-shell {
   margin-top: 13px;
 }
 
-.undo-answer {
-  min-height: 44px;
-  padding: 9px 0;
-  color: var(--color-muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  transition: color .16s ease, background .16s ease;
-}
-
-.undo-answer:hover {
-  color: var(--color-text);
-  background: var(--color-surface-2);
-}
-
-.undo-answer:disabled {
-  opacity: .55;
-}
-
 .reveal-button,
 .notes-link,
 .staff-interval-reveal,

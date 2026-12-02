@@ -92,7 +92,7 @@ module.exports=async function navigationChecks(browser){
     await swipe(nav.x+nav.width*.8,nav.y+nav.height/2,nav.x+nav.width*.2,nav.y+nav.height/2);
     await page.waitForFunction(()=>TonaloomModules.statisticsMode==='melodic');
     await page.locator('#stats-melodic').focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>TonaloomModules.statisticsMode==='sight');
-    await page.selectOption('#stats-period','all');assert.equal(await page.locator('#stats-performance-title').innerText(),'各音符表现');
+    await page.selectOption('#stats-period','7');assert.equal(await page.locator('#stats-performance-title').innerText(),'各音符表现');
     const heatSquares=page.locator('#stats-calendar .stats-heat'),heatCount=await heatSquares.count();
     assert(heatCount>=49 && heatCount%7===0,'日历应按宽度显示完整的七天列');
     const weekStart=await heatSquares.nth(0).boundingBox(),weekEnd=await heatSquares.nth(6).boundingBox(),nextWeek=await heatSquares.nth(7).boundingBox();

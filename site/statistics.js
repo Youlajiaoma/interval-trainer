@@ -81,11 +81,9 @@
     closeCalendarDetail();
     const calendarRoot=$('stats-calendar'),viewportWidth=root.innerWidth||390,gap=viewportWidth<=620?3:4;
     const calendarWidth=Number(calendarRoot.clientWidth)||Math.max(180,Math.min(900,viewportWidth-(viewportWidth<=620?58:88)));
-    const previousSquare=Math.max(1,(calendarWidth-gap*6)/7-2),preferredSquare=previousSquare*2/3;
-    const columns=Math.max(1,Math.round((calendarWidth+gap)/(preferredSquare+2+gap)));
-    const days=s.period==='all'&&s.calendarForDays?s.calendarForDays(columns*7):s.trend;
-    const displayColumns=Math.max(1,Math.ceil(days.length/7));
-    const targetSquare=Math.max(1,Math.min(preferredSquare,(calendarWidth-gap*(displayColumns-1))/displayColumns));
+    const previousSquare=Math.max(1,(calendarWidth-gap*6)/7-2),targetSquare=previousSquare*2/3;
+    const columns=Math.max(1,Math.round((calendarWidth+gap)/(targetSquare+2+gap)));
+    const days=s.calendarForDays?s.calendarForDays(columns*7):s.last49;
     const activityValues=[...new Set(days.map(day=>Number(day.answered)||0).filter(count=>count>0))].sort((a,b)=>a-b);
     const activityLevels=new Map(activityValues.map((count,index)=>[
       count,activityValues.length===1?4:Math.round(index*6/(activityValues.length-1))+1
@@ -93,8 +91,7 @@
     const wrap=create('div','stats-calendar-wrap');
     const daysEl=create('div','stats-heatmap');
     daysEl.style.gridTemplateRows='repeat(7,minmax(0,1fr))';
-    daysEl.style.gridTemplateColumns=`repeat(${displayColumns},${targetSquare}px)`;
-    daysEl.style.justifyContent=displayColumns===1?'center':'space-between';
+    daysEl.style.gridTemplateColumns=`repeat(${Math.max(1,Math.ceil(days.length/7))},minmax(0,1fr))`;
     const detail=create('div','stats-heat-detail hidden');
     detail.id='stats-calendar-detail';detail.setAttribute('role','status');detail.setAttribute('aria-live','polite');
     function positionDetail(square){
@@ -132,7 +129,6 @@
     }
     for(const d of days){
       const square=create('button','stats-heat');square.type='button';
-      square.style.width=`${targetSquare}px`;square.style.height=`${targetSquare}px`;
       const n=d.answered;
       square.dataset.level=String(n===0?0:activityLevels.get(Number(n))||1);
       square.setAttribute('aria-label',`${d.day}：${n} 题，正确率 ${fmtPct(d.correct,n)}，点击查看详情`);
