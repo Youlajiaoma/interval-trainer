@@ -70,7 +70,11 @@ with sync_playwright() as pw:
     assert page.locator('#stats-dialog').get_attribute('data-stats-module')=='harmonic'
     kpi_boxes=page.locator('#stats-summary .stats-kpi').evaluate_all('(items) => items.map(item => item.getBoundingClientRect().toJSON())')
     assert max(box['height'] for box in kpi_boxes)<=90
-    assert max(box['y'] for box in kpi_boxes)-min(box['y'] for box in kpi_boxes)<2
+    if viewport['width']<=620:
+        assert abs(kpi_boxes[0]['y']-kpi_boxes[1]['y'])<2 and abs(kpi_boxes[2]['y']-kpi_boxes[3]['y'])<2 and kpi_boxes[2]['y']>kpi_boxes[0]['y']
+    else:
+        assert max(box['y'] for box in kpi_boxes)-min(box['y'] for box in kpi_boxes)<2
+    assert all(page.locator('#stats-summary .stats-kpi').nth(i).evaluate("el => getComputedStyle(el).alignItems === 'center' && getComputedStyle(el).textAlign === 'center'") for i in range(4))
     assert [label.inner_text() for label in page.locator('#stats-summary .stats-kpi-label').all()]==['答题总数','正确率','练习天数','近七天正确率']
     assert page.locator('#stats-period, #stats-trend, #stats-intervals, #stats-confusions').count()==0
     heat_box=page.locator('#stats-calendar .stats-heat').first.bounding_box()

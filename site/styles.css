@@ -128,7 +128,7 @@ body.playing .play-icon{display:none}body.playing .soundbars{display:flex}
 .stats-intro p{font-size:12px;color:#9293aa;margin:0}
 .stats-intro select{background:#1c1d2c;border:1px solid #45455a;border-radius:10px;color:#e6e3f3;padding:10px 12px;min-width:112px;font-size:12px}
 .stats-kpi-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:11px;row-gap:var(--stats-card-gap)}
-.stats-kpi{padding:17px 17px 16px;border:1px solid #303245;border-radius:12px;background:#1a1b2a;display:flex;flex-direction:column;gap:7px;min-width:0}
+.stats-kpi{padding:17px 17px 16px;border:1px solid #303245;border-radius:12px;background:#1a1b2a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;text-align:center}
 .stats-kpi-label{color:#a6a8bd;font-size:12px}.stats-kpi-value{color:#e9e4fa;font-size:28px;font-weight:750;letter-spacing:-.6px;font-variant-numeric:tabular-nums;white-space:nowrap}.stats-kpi-help{color:#84879d;font-size:11px}
 .stats-kpi-foot{font-size:12px;color:#8f91a9;margin:13px 1px 23px;line-height:1.8}
 .stats-panel{border:1px solid #313344;border-radius:13px;padding:20px 20px 18px;background:#191a28;margin-bottom:var(--stats-card-gap)}
@@ -153,7 +153,7 @@ body.playing .play-icon{display:none}body.playing .soundbars{display:flex}
 @media(max-width:620px){
   .return-header{min-height:57px;padding:0 15px}.return-header h2{font-size:16px}.page-back{font-size:12px}.return-header-spacer{width:80px}
   .stats-content{padding:22px 15px 55px}.stats-intro h3{font-size:19px}.stats-intro p{font-size:11px}.stats-intro select{min-width:96px;padding:9px 5px}
-  .stats-kpi-list{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:0}.stats-kpi{padding:8px 3px;gap:3px}.stats-kpi-value{font-size:25px}.stats-panel{padding:17px 13px 16px}.stats-panel-heading{margin-bottom:15px}
+  .stats-kpi-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0;row-gap:0}.stats-kpi{min-height:78px;padding:10px 12px;gap:4px}.stats-kpi-value{font-size:25px}.stats-panel{padding:17px 13px 16px}.stats-panel-heading{margin-bottom:15px}
   .stats-interval-row{gap:7px}.stats-interval-name{width:95px;font-size:11px}.stats-interval-value{min-width:83px;font-size:10px}
   .stats-heatmap{gap:3px}.stats-heat{border-radius:2px}.stats-history-at{width:73px;font-size:10px}.stats-history-row{gap:7px;font-size:11px}
 }

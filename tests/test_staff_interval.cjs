@@ -113,7 +113,11 @@ const site=path.join(__dirname,'../site');
   await page.click('#stats-sight');
   if(await page.locator('#stats-summary .stats-kpi').count()!==4)throw Error('statistics summary must show four all-time metrics');
   const kpiBoxes=await page.locator('#stats-summary .stats-kpi').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().toJSON()));
-  if(Math.max(...kpiBoxes.map(box=>box.y))-Math.min(...kpiBoxes.map(box=>box.y))>=2)throw Error('statistics metrics must stay in one row at '+width);
+  if(width<=620){
+   if(Math.abs(kpiBoxes[0].y-kpiBoxes[1].y)>=2||Math.abs(kpiBoxes[2].y-kpiBoxes[3].y)>=2||kpiBoxes[2].y<=kpiBoxes[0].y)throw Error('statistics metrics must use two centered rows on mobile at '+width);
+  }else if(Math.max(...kpiBoxes.map(box=>box.y))-Math.min(...kpiBoxes.map(box=>box.y))>=2)throw Error('statistics metrics must stay in one row on desktop at '+width);
+  const kpiAlignment=await page.locator('#stats-summary .stats-kpi').evaluateAll(items=>items.map(item=>({align:getComputedStyle(item).alignItems,text:getComputedStyle(item).textAlign})));
+  if(kpiAlignment.some(item=>item.align!=='center'||item.text!=='center'))throw Error('statistics metric content must be centered at '+width);
   if(await page.locator('.stats-kpi-label').evaluateAll(items=>items.some(item=>item.scrollWidth>item.clientWidth+1)))throw Error('statistics labels overflow at '+width);
   if(await page.locator('#stats-period, #stats-trend, #stats-intervals, #stats-confusions').count())throw Error('removed statistics panels or date filter remain visible');
   const calendarCount=await page.locator('#stats-calendar .stats-heat').count();
@@ -125,7 +129,7 @@ const site=path.join(__dirname,'../site');
    if(!await page.locator('#stats-summary').isVisible())throw Error('statistics summary hidden for '+mode);
   }
   if(errors.length)throw Error(errors.join('\n'));
-  console.log('PASS statistics summary one-row layout, calendar and no overflow:',width);
+  console.log('PASS statistics summary layout, calendar and no overflow:',width);
   await page.close();
  }
  await browser.close();
