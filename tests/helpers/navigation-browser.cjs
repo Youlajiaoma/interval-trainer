@@ -85,7 +85,7 @@ module.exports=async function navigationChecks(browser){
       for(let step=1;step<=6;step++)await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x1+(x2-x1)*step/6,y:y1+(y2-y1)*step/6}]});
       await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }
-    const chart=await page.locator('#stats-calendar').boundingBox(),y=chart.y+20;
+    const summary=await page.locator('#stats-summary').boundingBox(),y=summary.y+summary.height/2;
     await swipe(width*.78,y,width*.22,y+2);await page.waitForFunction(()=>TonaloomModules.statisticsMode==='melodic');
     await swipe(width*.22,y,width*.78,y+2);await page.waitForFunction(()=>TonaloomModules.statisticsMode==='harmonic');
     const nav=await page.locator('#stats-mode-switch').boundingBox();
