@@ -141,6 +141,7 @@
     let data = newStore(); data.cardRange = maxIndex+1;
     let lastSaved = null;
     let storageWarning = '';
+    let undoSequence=0,currentUndoId=0;
     if (available) {
       try { lastSaved = storage.getItem(key); if (lastSaved) data = normalizeStore(JSON.parse(lastSaved), maxIndex); }
       catch { storageWarning = '检测到损坏的旧记录，原始存储没有被自动删除。请先导出备份再继续练习。'; available = false; }
@@ -203,30 +204,73 @@
       now=num(now,0,8640000000000000);
       const ms=Number.isFinite(responseMs)?num(responseMs,0,3600000):null;
       const correct=!revealed && actual===chosen;
+      const today=dayKey(now),pairKey=isValid(chosen)?`${actual}>${chosen}`:null;
+      const dk=directional?directionKey(actual,direction):null;
+      const copy=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
+      let previous;
+      currentUndoId=0;
       mutate(data => {
+        previous={totalAnswers:data.totalAnswers,
+          hasCard:Object.prototype.hasOwnProperty.call(data.cards,actual),card:copy(data.cards[actual]),
+          hasConfusion:pairKey!==null&&Object.prototype.hasOwnProperty.call(data.confusions,pairKey),
+          confusion:pairKey===null?undefined:data.confusions[pairKey],
+          hasDaily:Object.prototype.hasOwnProperty.call(data.daily,today),daily:copy(data.daily[today]),
+          hasDirectionalCard:directional&&Object.prototype.hasOwnProperty.call(data.directionalCards,dk),
+          directionalCard:directional?copy(data.directionalCards[dk]):undefined,
+          hasDirectionalDay:directional&&Object.prototype.hasOwnProperty.call(data.directionalDaily,today),
+          directionalDay:directional?copy(data.directionalDaily[today]):undefined,
+          droppedHistory:data.history.length>=MAX_HISTORY?copy(data.history[0]):null};
         data.totalAnswers++;
         const c=schedule(data.cards[actual]||blankCard(),correct,hinted,now,data.totalAnswers);
         if(responseSensitive)recordResponseTime(c,ms);
         data.cards[actual]=c;
         // "Show answer" is a wrong attempt but not a confusion with another interval.
-        if(!correct && isValid(chosen)) {
-          const pair=`${actual}>${chosen}`;
-          data.confusions[pair]=(data.confusions[pair]||0)+1;
+        if(!correct && pairKey!==null) {
+          data.confusions[pairKey]=(data.confusions[pairKey]||0)+1;
         }
         if(directional) {
-          const dk=directionKey(actual,direction);
           data.directionalCards[dk]=schedule(data.directionalCards[dk]||blankCard(),correct,hinted,now,data.totalAnswers);
           addDirectionalDay(data.directionalDaily,now,dk,correct);
         }
         data.history.push({at:now,actual,chosen,revealed:!!revealed,hinted:!!hinted,low,high,
           responseMs:ms,direction,firstMode,timbre});
         if(data.history.length>MAX_HISTORY)data.history.splice(0,data.history.length-MAX_HISTORY);
-        const today=dayKey(now),d=data.daily[today]||blankDay();
+        const d=data.daily[today]||blankDay();
         incrementDay(d,actual,correct,!!hinted,ms);data.daily[today]=d;
         for(const k of Object.keys(data.daily).sort().slice(0,Math.max(0,Object.keys(data.daily).length-MAX_DAYS)))delete data.daily[k];
         if(directional)for(const k of Object.keys(data.directionalDaily).sort().slice(0,Math.max(0,Object.keys(data.directionalDaily).length-MAX_DAYS)))delete data.directionalDaily[k];
       });
-      return {correct,dueAt:directional?data.directionalCards[directionKey(actual,direction)]?.dueAt:data.cards[actual]?.dueAt};
+      const undoToken=!correct&&!revealed?{id:++undoSequence,totalAfter:data.totalAnswers,entry:copy(data.history[data.history.length-1]),previous}:null;
+      if(undoToken)currentUndoId=undoToken.id;
+      return {correct,dueAt:directional?data.directionalCards[dk]?.dueAt:data.cards[actual]?.dueAt,undoToken};
+    }
+    function undoLast(token) {
+      if(!token?.entry||!token.previous||token.id!==currentUndoId)return false;
+      let undone=false;
+      const restore=(target,key,exists,value)=>{if(exists)target[key]=JSON.parse(JSON.stringify(value));else delete target[key];};
+      mutate(data=>{
+        const last=data.history[data.history.length-1];
+        if(data.totalAnswers!==token.totalAfter||!last||JSON.stringify(last)!==JSON.stringify(token.entry)||
+          last.revealed||!isValid(last.chosen)||last.actual===last.chosen)return data;
+        const {previous}=token,today=dayKey(last.at),pair=`${last.actual}>${last.chosen}`;
+        const skipped=data.daily[today]?.skipped??previous.daily?.skipped??0;
+        data.totalAnswers=previous.totalAnswers;
+        restore(data.cards,last.actual,previous.hasCard,previous.card);
+        restore(data.confusions,pair,previous.hasConfusion,previous.confusion);
+        restore(data.daily,today,previous.hasDaily,previous.daily);
+        if(data.daily[today])data.daily[today].skipped=skipped;
+        else if(skipped){data.daily[today]=blankDay();data.daily[today].skipped=skipped;}
+        if(directional){
+          const dk=directionKey(last.actual,last.direction);
+          restore(data.directionalCards,dk,previous.hasDirectionalCard,previous.directionalCard);
+          restore(data.directionalDaily,today,previous.hasDirectionalDay,previous.directionalDay);
+        }
+        data.history.pop();
+        if(previous.droppedHistory)data.history.unshift(JSON.parse(JSON.stringify(previous.droppedHistory)));
+        undone=true;
+      });
+      if(undone)currentUndoId=0;
+      return undone;
     }
     function skip({now = Date.now()} = {}) {
       mutate(data => {
@@ -349,11 +393,12 @@
     }
     function importJson(json) {
       const next=readData(json); const prev=data;
+      currentUndoId=0;
       if (!mutate(() => next)) {data=prev;throw Error('无法保存导入的记录');}
       return analysis();
     }
-    function reset() {mutate(() => {const next=newStore();next.cardRange=maxIndex+1;initializeDirectional(next);return next;});}
-    return {record,skip,choose,analysis,statistics,importJson,reset,
+    function reset() {currentUndoId=0;mutate(() => {const next=newStore();next.cardRange=maxIndex+1;initializeDirectional(next);return next;});}
+    return {record,undoLast,skip,choose,analysis,statistics,importJson,reset,
       exportJson:()=>{sync();return JSON.stringify(data,null,2);}, snapshot:()=>{sync();return JSON.parse(JSON.stringify(data));},
       get storageAvailable(){return available && storage?.available!==false;}
     };

@@ -361,6 +361,7 @@ body.module-active .app-shell {
 
 .play-primary,
 .hint-button,
+.undo-answer-button,
 .confirm-button,
 .next-button,
 .settings-done,
@@ -482,8 +483,25 @@ body.module-active .app-shell {
 
 .next-button {
   min-width: 112px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 9px 17px;
+}
+
+.undo-answer-button {
+  min-height: 44px;
+  padding: 9px 13px;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.undo-answer-button:hover {
+  color: var(--color-text);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
 }
 
 .next-button.is-skip {

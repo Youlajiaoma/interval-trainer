@@ -70,7 +70,7 @@
   let statsUi = null;
   let hintUsed = false;
   let firstPlayAt = null;
-  const state = { current: null, previous: null, options: [], questionNo: 0, answered: 0, correct: 0, selected: null, submitted: false, revealed:false, hasPlayed: false, playingTimeout: null };
+  const state = { current: null, previous: null, options: [], questionNo: 0, answered: 0, correct: 0, selected: null, submitted: false, revealed:false, hasPlayed: false, playingTimeout: null, lastWrongReceipt:null };
   const audio = window.TonaloomAudio.createChannel(settings.volume / 100 * .8);
   let toastTimeout = null;
   let currentScreen = 'home';
@@ -481,10 +481,11 @@
     state.current=result;state.previous=result;currentQuestionMode=settings.mode;
     sessions[settings.mode].questionNo++;
     state.selected=null;state.submitted=false;state.revealed=false;state.hasPlayed=false;
+    state.lastWrongReceipt=null;
     hintUsed=false;firstPlayAt=null;
     state.options=logic.INTERVALS.filter(i=>candidates.includes(i.semitones));
     $('reveal-answer').classList.remove('hidden');
-    $('next-question').classList.add('hidden');$('play-label').textContent='播放';
+    $('next-question').classList.add('hidden');$('undo-answer').classList.add('hidden');$('play-label').textContent='播放';
     setAudioStatus('');renderAnswerCaption();drawAnswerButtons();updateStats();syncHintButton();
     return true;
   }
@@ -500,17 +501,32 @@
     const session = sessions[settings.mode];
     session.answered++;
     if (!state.revealed && state.selected === state.current.semitones) session.correct++;
-    review.record({ actual: state.current.semitones, chosen: state.selected,
+    const recorded=review.record({ actual: state.current.semitones, chosen: state.selected,
       revealed: state.revealed, hinted: hintUsed,
       low: state.current.low, high: state.current.high,
       direction: settings.mode === 'melodic' ? state.current.direction : null,
       firstMode: settings.mode === 'melodic' ? 'user-recording' : null,
       timbre: settings.mode === 'melodic' ? state.current.timbre : null,
       responseMs: firstPlayAt === null ? null : Math.max(0, Date.now() - firstPlayAt) });
+    state.lastWrongReceipt=!state.revealed&&state.selected!==state.current.semitones?recorded.undoToken:null;
     if (!review.storageAvailable) toast('当前设备无法持久保存学习记录，请检查存储权限');
     renderFeedback(); updateStats(); renderAnswerCaption(); syncHintButton();
     $('reveal-answer').classList.add('hidden');
     $('next-question').classList.remove('hidden');
+    $('undo-answer').classList.toggle('hidden',!state.lastWrongReceipt);
+  }
+  function undoLastWrongAnswer() {
+    if(!state.submitted||state.revealed||!state.lastWrongReceipt)return;
+    if(!review.undoLast(state.lastWrongReceipt)){
+      state.lastWrongReceipt=null;$('undo-answer').classList.add('hidden');
+      toast('记录已更新，无法撤销这次作答');return;
+    }
+    sessions[settings.mode].answered=Math.max(0,sessions[settings.mode].answered-1);
+    state.selected=null;state.submitted=false;state.revealed=false;state.lastWrongReceipt=null;
+    $('reveal-answer').classList.remove('hidden');
+    $('undo-answer').classList.add('hidden');$('next-question').classList.add('hidden');
+    renderFeedback();updateStats();renderAnswerCaption();syncHintButton();
+    window.TonaloomDailyTasks.render();
   }
   function advanceQuestion() {
     if (!state.submitted) return;
@@ -623,6 +639,7 @@
     $('hint').addEventListener('click', () => play('hint'));
     $('submit-answer').addEventListener('click', () => submitAnswer(false));
     $('next-question').addEventListener('click', advanceQuestion);
+    $('undo-answer').addEventListener('click', undoLastWrongAnswer);
     $('reveal-answer').addEventListener('click', () => submitAnswer(true));
   }
   function navigateBack() {

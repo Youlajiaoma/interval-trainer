@@ -42,6 +42,40 @@ test('先保存再打开另一个窗口，新的窗口可以在已有成绩上�
   first.assertNoErrors(); second.assertNoErrors();
 });
 
+test('answer undo removes the wrong record and lets the user retry the same question', async () => {
+  const app = await createApp({seed: 1});
+  const before = await app.backup();
+  await app.click('home-harmonic');
+  await app.answer('answer-grid', 0);
+  const undo = app.get('undo-answer');
+  const next = app.get('next-question');
+  assert(!undo.classList.contains('hidden'), 'an incorrect answer should reveal the undo control');
+  assert(!next.classList.contains('hidden'));
+  const correct = app.get('answer-grid').querySelectorAll('button').find(button => button.classList.contains('correct-answer'));
+  assert(correct, 'the feedback should continue to identify the correct answer');
+  const correctValue = Number(correct.dataset.answer);
+  const questionNo = app.get('question-number').textContent;
+  assert.equal(app.get('answered-number').textContent, '1');
+  assert.equal((await app.backup()).harmonic.totalAnswers, 1);
+
+  await app.click('undo-answer');
+  assert.equal(app.get('question-number').textContent, questionNo, 'undo must keep the current question');
+  assert.equal(app.get('answered-number').textContent, '0');
+  assert.equal(app.get('correct-number').textContent, '0');
+  assert(undo.classList.contains('hidden'));
+  assert(next.classList.contains('hidden'));
+  assert(!app.get('reveal-answer').classList.contains('hidden'));
+  assert(app.get('answer-grid').querySelectorAll('button').every(button => !button.disabled));
+  assert.deepEqual((await app.backup()).harmonic, before.harmonic, 'undo must remove the saved wrong-answer record and its statistics');
+
+  await app.answer('answer-grid', correctValue);
+  assert.equal(app.get('answered-number').textContent, '1');
+  assert.equal(app.get('correct-number').textContent, '1');
+  assert.equal((await app.backup()).harmonic.totalAnswers, 1);
+  assert(undo.classList.contains('hidden'), 'undo is only available for an incorrect answer');
+  app.assertNoErrors();
+});
+
 for (const [mode, label] of [['harmonic', '和声'], ['melodic', '旋律'], ['staff', '音程辨认']]) {
   test(label + '统计页清空历史不影响其他模块', async () => {
     const app = await createApp({database: seededDatabase()});

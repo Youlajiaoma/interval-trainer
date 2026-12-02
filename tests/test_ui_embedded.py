@@ -86,6 +86,38 @@ with sync_playwright() as pw:
     page.screenshot(path=str(screenshots/f'{kind}-stats.png'))
     page.keyboard.press('Escape')
     page.locator('#stats-dialog').wait_for(state='hidden')
+    undo_button=page.locator('#undo-answer')
+    if not undo_button.is_visible():
+        # If the initial random answer happened to be correct, choose answer 0
+        # on the next question; the trainer avoids repeating that interval.
+        page.locator('#next-question').click()
+        page.locator('.answer-button[data-answer="0"]').click()
+    assert undo_button.is_visible(), 'an incorrect answer should show the undo control'
+    assert page.locator('#next-question').is_visible()
+    undo_box=undo_button.bounding_box();next_box=page.locator('#next-question').bounding_box()
+    action_box=page.locator('.action-row').bounding_box()
+    assert abs(undo_box['x']-action_box['x'])<2
+    assert abs(next_box['x']+next_box['width']-(action_box['x']+action_box['width']))<2
+    assert undo_box['x']+undo_box['width'] < next_box['x'], 'undo should be on the far left, separated from Next'
+    assert abs(undo_box['y']-next_box['y'])<2
+    answer_count=int(page.locator('#answered-number').inner_text())
+    correct_count=int(page.locator('#correct-number').inner_text())
+    stored_count=int(page.evaluate('JSON.parse(tdata.get("interval-trainer-review-v1")).totalAnswers'))
+    question_number=page.locator('#question-number').inner_text()
+    correct_value=page.locator('.answer-button.correct-answer').get_attribute('data-answer')
+    undo_button.click()
+    assert int(page.locator('#answered-number').inner_text())==answer_count-1
+    assert int(page.locator('#correct-number').inner_text())==correct_count
+    assert int(page.evaluate('JSON.parse(tdata.get("interval-trainer-review-v1")).totalAnswers'))==stored_count-1
+    assert page.locator('#question-number').inner_text()==question_number, 'undo should keep the same question'
+    assert not undo_button.is_visible() and not page.locator('#next-question').is_visible()
+    assert page.locator('#reveal-answer').is_visible()
+    assert page.locator('.answer-button:disabled').count()==0
+    page.locator(f'.answer-button[data-answer="{correct_value}"]').click()
+    assert int(page.locator('#answered-number').inner_text())==answer_count
+    assert int(page.locator('#correct-number').inner_text())==correct_count+1
+    assert int(page.evaluate('JSON.parse(tdata.get("interval-trainer-review-v1")).totalAnswers'))==stored_count
+    assert not undo_button.is_visible(), 'undo should only appear after a wrong answer'
     page.locator('#next-question').click()
     page.locator('.answer-button').nth(1).click()
     assert page.locator('#answered-number').inner_text()=='2'

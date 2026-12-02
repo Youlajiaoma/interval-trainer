@@ -56,6 +56,8 @@ body.playing .play-icon{display:none}body.playing .soundbars{display:flex}
 .notes-link:hover{color:#e3dcff}
 .next-button{border:0;background:#b2a2fa;color:#201933;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:700;min-width:106px;min-height:38px;margin-left:auto}
 .next-button span{margin-left:5px}.next-button:hover{background:#c9bbff}
+.undo-answer-button{border:1px solid #414459;background:transparent;color:#aeb0c6;padding:8px 12px;border-radius:9px;font-size:12px;font-weight:650;min-height:38px}
+.undo-answer-button:hover{border-color:#8173b6;color:#e8e2ff;background:#272438}
 .next-button.is-skip{background:none;color:#888da9;font-weight:500;font-size:12px;padding:9px 0;min-width:0}
 .next-button.is-skip:hover{color:#fff}
 .reveal-button{border:0;background:transparent;color:#aeb0c6;font-size:12px;min-height:38px;padding:9px 0;margin-right:auto}
