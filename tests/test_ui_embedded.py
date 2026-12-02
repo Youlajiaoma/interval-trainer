@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     assert not undo_button.is_visible(), 'undo should only appear after a wrong answer'
     page.locator('#next-question').click()
     page.locator('.answer-button').nth(1).click()
-    assert page.locator('#answered-number').inner_text()=='2'
+    assert int(page.locator('#answered-number').inner_text())==answer_count+1
     assert not errors,errors
     print('PASS UI',kind,'2 answers, stats, storage calls, tabs, no script errors')
     page.close()
