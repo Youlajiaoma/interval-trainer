@@ -116,7 +116,7 @@ module.exports=async function navigationChecks(browser){
     const lastHeatBox=await heatSquares.last().boundingBox(),lastBubbleBox=await page.locator('#stats-calendar-detail').boundingBox();
     assert(lastBubbleBox.x+lastBubbleBox.width<=lastHeatBox.x+1 || lastBubbleBox.x>=lastHeatBox.x+lastHeatBox.width-1,
       '日期气泡应贴在方格左侧或右侧：'+JSON.stringify({lastHeatBox,lastBubbleBox}));
-    await page.locator('#stats-current-module-title').click();
+    await page.locator('.stats-panel-heading h3').click();
     assert(await page.locator('#stats-calendar-detail').isHidden());
     assert.equal(await heatSquares.last().getAttribute('aria-pressed'),'false');
     await heatSquares.first().click();
