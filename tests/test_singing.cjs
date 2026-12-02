@@ -115,7 +115,8 @@ test('无效模唱设置备份整份拒绝，现有数据不变；统计显示�
   backup.singing.settings.high = 100; await app.importBackup(backup);
   assert.deepEqual(app.database.records, before);
   await app.click('home-stats'); await app.click('stats-singing');
-  assert.equal(app.get('stats-performance-title').textContent, '各音高表现');
+  assert.equal(app.get('stats-current-module-title').textContent, '模唱');
+  assert.equal(app.get('stats-summary').children[0].children.length, 4);
 });
 for (const action of ['repeat', 'next', 'leave']) test(`钢琴尚未解码时 ${action}，过期请求不会迟到或叠加播放`, async t => {
   const app = await appFor(t, {database:createMemoryDatabase(new Map([[KEY,JSON.stringify({low:60,high:61,volume:65})]]))});

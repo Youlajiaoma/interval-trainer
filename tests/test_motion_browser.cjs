@@ -69,7 +69,7 @@ async function motion(page,selector) {
         await page.evaluate(id => document.getElementById('stats-'+id).click(),nextMode);
         assert.equal((await motion(page,'#stats-panels')).length,reduced ? 0 : 1);
         await settle(page,'#stats-panels');
-        await page.selectOption('#stats-period','7'); await settle(page,'#stats-panels');
+        assert.equal(await page.locator('#stats-period').count(),0);
         await page.keyboard.press('Escape'); await page.waitForSelector('#stats-dialog',{state:'hidden'});
         const stops = await page.evaluate(() => window.motionStops);
         await page.evaluate(() => document.getElementById('back-home').click());

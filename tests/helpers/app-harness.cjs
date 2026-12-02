@@ -206,7 +206,6 @@ async function createApp({database = createMemoryDatabase(), seed = 12345, sourc
     if (!elements.has(id)) throw Error('Missing page element: ' + id);
     return elements.get(id);
   };
-  get('stats-period').value = '30';
   const appShell = new Element();
   const clefButtons = ['treble', 'bass', 'both'].map(clef => {
     const button = new Element('button'); button.dataset.clef = clef; return button;

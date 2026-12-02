@@ -111,26 +111,21 @@ const site=path.join(__dirname,'../site');
   await page.addStyleTag({content:'.sight-stats-active .stats-intro,.sight-stats-active .stats-summary-grid,.sight-stats-active .stats-panel{display:none}'});
   await page.locator('#stats-dialog').evaluate(element=>element.classList.add('sight-stats-active'));
   await page.click('#stats-sight');
-  await page.waitForFunction(()=>document.querySelector('#stats-trend svg'));
-  for(const range of ['7','30','90','all']){
-   await page.selectOption('#stats-period',range);
-   if(!await page.locator('#stats-period').isVisible())throw Error('note statistics date filter hidden');
-   const calendarCount=await page.locator('#stats-calendar .stats-heat').count();
-   if(calendarCount<49||calendarCount%7!==0)throw Error('note statistics calendar must show seven-day columns');
-   if(await page.locator('#stats-performance-title').textContent()!=='各音符表现')throw Error('note statistics title');
-   const noteText=await page.locator('#stats-intervals').textContent();
-   if(!noteText.includes('高音谱号')||!noteText.includes('低音谱号'))throw Error('clef breakdown missing');
-   if(await page.locator('#stats-history, #stats-review-plan').count())throw Error('internal review details must stay out of statistics UI');
-   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth||document.querySelector('.stats-content').scrollWidth>document.querySelector('.stats-content').clientWidth+1))throw Error('note statistics horizontal overflow at '+width);
-  }
+  if(await page.locator('#stats-summary .stats-kpi').count()!==4)throw Error('statistics summary must show four all-time metrics');
+  const kpiBoxes=await page.locator('#stats-summary .stats-kpi').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().toJSON()));
+  if(Math.max(...kpiBoxes.map(box=>box.y))-Math.min(...kpiBoxes.map(box=>box.y))>=2)throw Error('statistics metrics must stay in one row at '+width);
+  if(await page.locator('.stats-kpi-label').evaluateAll(items=>items.some(item=>item.scrollWidth>item.clientWidth+1)))throw Error('statistics labels overflow at '+width);
+  if(await page.locator('#stats-period, #stats-trend, #stats-intervals, #stats-confusions').count())throw Error('removed statistics panels or date filter remain visible');
+  const calendarCount=await page.locator('#stats-calendar .stats-heat').count();
+  if(calendarCount<49||calendarCount%7!==0)throw Error('note statistics calendar must keep seven-day columns');
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth||document.querySelector('.stats-content').scrollWidth>document.querySelector('.stats-content').clientWidth+1))throw Error('note statistics horizontal overflow at '+width);
   for(const mode of ['harmonic','melodic','staff','sight']){
    await page.click('#stats-'+mode);
    if(await page.locator('#stats-summary .stats-kpi').count()!==4)throw Error('statistics summary differs for '+mode);
    if(!await page.locator('#stats-summary').isVisible())throw Error('statistics summary hidden for '+mode);
-   if(!await page.locator('#stats-period').isVisible())throw Error('statistics filter hidden for '+mode);
   }
   if(errors.length)throw Error(errors.join('\n'));
-  console.log('PASS shared statistics panels, note clefs, date filters and no overflow:',width);
+  console.log('PASS statistics summary one-row layout, calendar and no overflow:',width);
   await page.close();
  }
  await browser.close();

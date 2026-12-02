@@ -85,14 +85,14 @@ module.exports=async function navigationChecks(browser){
       for(let step=1;step<=6;step++)await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x1+(x2-x1)*step/6,y:y1+(y2-y1)*step/6}]});
       await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }
-    const chart=await page.locator('#stats-trend').boundingBox(),y=chart.y+20;
+    const chart=await page.locator('#stats-calendar').boundingBox(),y=chart.y+20;
     await swipe(width*.78,y,width*.22,y+2);await page.waitForFunction(()=>TonaloomModules.statisticsMode==='melodic');
     await swipe(width*.22,y,width*.78,y+2);await page.waitForFunction(()=>TonaloomModules.statisticsMode==='harmonic');
     const nav=await page.locator('#stats-mode-switch').boundingBox();
     await swipe(nav.x+nav.width*.8,nav.y+nav.height/2,nav.x+nav.width*.2,nav.y+nav.height/2);
     await page.waitForFunction(()=>TonaloomModules.statisticsMode==='melodic');
     await page.locator('#stats-melodic').focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>TonaloomModules.statisticsMode==='sight');
-    await page.selectOption('#stats-period','7');assert.equal(await page.locator('#stats-performance-title').innerText(),'各音符表现');
+    assert.equal(await page.locator('#stats-period').count(),0);assert.equal(await page.locator('#stats-current-module-title').innerText(),'音符辨认');
     const heatSquares=page.locator('#stats-calendar .stats-heat'),heatCount=await heatSquares.count();
     assert(heatCount>=49 && heatCount%7===0,'日历应按宽度显示完整的七天列');
     const weekStart=await heatSquares.nth(0).boundingBox(),weekEnd=await heatSquares.nth(6).boundingBox(),nextWeek=await heatSquares.nth(7).boundingBox();
@@ -116,7 +116,7 @@ module.exports=async function navigationChecks(browser){
     const lastHeatBox=await heatSquares.last().boundingBox(),lastBubbleBox=await page.locator('#stats-calendar-detail').boundingBox();
     assert(lastBubbleBox.x+lastBubbleBox.width<=lastHeatBox.x+1 || lastBubbleBox.x>=lastHeatBox.x+lastHeatBox.width-1,
       '日期气泡应贴在方格左侧或右侧：'+JSON.stringify({lastHeatBox,lastBubbleBox}));
-    await page.locator('#stats-performance-title').click();
+    await page.locator('#stats-current-module-title').click();
     assert(await page.locator('#stats-calendar-detail').isHidden());
     assert.equal(await heatSquares.last().getAttribute('aria-pressed'),'false');
     await heatSquares.first().click();

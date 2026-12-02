@@ -40,7 +40,7 @@ for (const [mode, label] of [['harmonic', '和声'], ['melodic', '旋律'], ['st
     const after = await app.backup();
     assertSightCleared(after);
     assertOtherModulesUnchanged(before, after);
-    assert.deepEqual(kpis(), ['0', '—', '0 天', '0 天'], '当前页面的计数应立即更新');
+    assert.deepEqual(kpis(), ['0', '—', '0', '—'], '当前页面的计数应立即更新');
     assert(app.get('stats-dialog').open);
     assert(app.get('stats-sight').classList.contains('active'));
     const reloaded = await createApp({database});
@@ -70,6 +70,6 @@ test('从音符练习设置进入统计，取消清空不改数据，确认后�
   assert.equal(database.records.get(keys.sightSession), new Map(storedBefore).get(keys.sightSession), '当前练习题组不应被清空历史替换');
   app.get('stats-dialog').close();
   await app.click('home-stats');
-  assert.equal(app.get('stats-performance-title').textContent, '各音程表现', '重新打开默认统计时不能沿用音符统计内容');
+  assert.equal(app.get('stats-current-module-title').textContent, '和声音程', '重新打开统计时默认回到和声音程');
   app.assertNoErrors();
 });

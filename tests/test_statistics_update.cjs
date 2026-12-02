@@ -19,12 +19,12 @@ test('浏览器保存了旧统计脚本时，新页面仍加载配套脚本并�
   await app.click('home-stats');
   assert(app.get('stats-dialog').open, '首页统计必须能打开');
   await app.click('stats-sight');
-  assert.equal(app.get('stats-performance-title').textContent, '各音符表现');
+  assert.equal(app.get('stats-current-module-title').textContent, '音符辨认');
   assert.equal(app.get('stats-summary').children[0].children.length, 4);
   const calendarCount=app.get('stats-calendar').children[0].children[0].children.length;
   assert(calendarCount>=49 && calendarCount%7===0);
   await app.click('stats-staff');
-  assert.equal(app.get('stats-performance-title').textContent, '各音程表现');
+  assert.equal(app.get('stats-current-module-title').textContent, '音程辨认');
   app.assertNoErrors();
 });
 

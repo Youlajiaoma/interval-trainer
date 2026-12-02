@@ -70,23 +70,16 @@ with sync_playwright() as pw:
     assert page.locator('#stats-dialog').get_attribute('data-stats-module')=='harmonic'
     kpi_boxes=page.locator('#stats-summary .stats-kpi').evaluate_all('(items) => items.map(item => item.getBoundingClientRect().toJSON())')
     assert max(box['height'] for box in kpi_boxes)<=90
+    assert max(box['y'] for box in kpi_boxes)-min(box['y'] for box in kpi_boxes)<2
+    assert [label.inner_text() for label in page.locator('#stats-summary .stats-kpi-label').all()]==['答题总数','正确率','练习天数','近七天正确率']
+    assert page.locator('#stats-period, #stats-trend, #stats-intervals, #stats-confusions').count()==0
     heat_box=page.locator('#stats-calendar .stats-heat').first.bounding_box()
     assert abs(heat_box['width']-heat_box['height'])<2
-    row=page.locator('#stats-intervals .stats-interval-row').first
-    row_box=row.bounding_box();name_box=row.locator('.stats-interval-name').bounding_box()
-    track_box=row.locator('.stats-interval-track').bounding_box();value_box=row.locator('.stats-interval-value').bounding_box()
-    assert abs(name_box['x']-row_box['x'])<2
-    assert abs(value_box['x']+value_box['width']-row_box['x']-row_box['width'])<2
-    left_gap=track_box['x']-name_box['x']-name_box['width'];right_gap=value_box['x']-track_box['x']-track_box['width']
-    assert abs(left_gap-right_gap)<2 and track_box['width']>=40
-    assert page.locator('.stats-interval-name').first.evaluate("el=>getComputedStyle(el).whiteSpace")=='nowrap'
     details=page.locator('.stats-data-details');summary=details.locator('summary')
     assert abs(details.bounding_box()['height']-summary.bounding_box()['height'])<=2
     assert page.locator('#stats-history, #stats-review-plan').count()==0
     assert 'IndexedDB' in page.locator('#stats-storage-warning').text_content()
     page.screenshot(path=str(screenshots/f'{kind}-stats.png'))
-    page.locator('#stats-period').select_option('7')
-    assert page.locator('#stats-trend svg').count()==1
     page.keyboard.press('Escape')
     page.locator('#stats-dialog').wait_for(state='hidden')
     page.locator('#next-question').click()

@@ -10,11 +10,6 @@ const {keys, NOW} = require('./helpers/fixtures.cjs');
 const atDay = days => new Date(2026, 9, 15 + days, 10).getTime();
 const values = app => app.get('stats-summary').children[0].children.map(card => card.children[1].textContent);
 const view = (app, period = 'all') => app.window.TonaloomModules.get('sight').statistics(period, NOW);
-async function period(app, value) {
-  app.get('stats-period').value = String(value);
-  app.get('stats-period').dispatchEvent({type:'change'});
-  await app.settle();
-}
 async function open(t, events = [], settings = {clef:'both', accidentals:false}) {
   const database = createMemoryDatabase(new Map([[keys.sightSettings, JSON.stringify(settings)]]));
   const app = await createApp({database});
@@ -32,14 +27,13 @@ async function open(t, events = [], settings = {clef:'both', accidentals:false})
 
 test('音符空记录使用共用概览、每列七格的自适应日历和空状态，不显示其他类别的数据', async t => {
   const app = await open(t);
-  assert.deepEqual(values(app), ['0', '—', '0 天', '0 天']);
-  assert.equal(app.get('stats-performance-title').textContent, '各音符表现');
-  assert.equal(app.get('stats-confusions-title').textContent, '易混淆音符');
+  assert.deepEqual(values(app), ['0', '\u2014', '0', '\u2014']);
+  assert.equal(app.get('stats-current-module-title').textContent, app.window.TonaloomModules.get('sight').name);
   const emptyCalendarCount=app.get('stats-calendar').children[0].children[0].children.length;
   assert(emptyCalendarCount>=49 && emptyCalendarCount%7===0);
-  assert.match(app.get('stats-trend').textContent, /没有答题记录/);
-  assert.match(app.get('stats-intervals').textContent, /各音符的正确率/);
   assert.match(app.get('stats-storage-warning').textContent, /IndexedDB/);
+  const html = fs.readFileSync(path.join(__dirname, '../site/index.html'), 'utf8');
+  for (const id of ['stats-period','stats-trend','stats-intervals','stats-confusions']) assert(!html.includes('id=\"'+id+'\"'));
 });
 
 test('音符两个谱号按答题数合计正确率，同一天只算一个练习日', async t => {
@@ -47,13 +41,11 @@ test('音符两个谱号按答题数合计正确率，同一天只算一个练�
     ...Array.from({length:3}, () => ({clef:'treble', actual:15})),
     {clef:'bass', actual:51, chosen:52}
   ]);
-  assert.deepEqual(values(app), ['4', '75%', '1 天', '1 天']);
+  assert.deepEqual(values(app), ['4', '75%', '1', '75%']);
   const s = view(app);
   assert.equal(s.totals.answered, 4); assert.equal(s.totals.correct, 3);
   assert.equal(s.last49.at(-1).answered, 4);
   assert.equal(s.last49.at(-1).correct, 3);
-  assert.equal(app.get('stats-trend').querySelectorAll('svg').length, 1);
-  assert.equal(app.get('stats-intervals').children[0].children.length, 2);
   const calendar=app.get('stats-calendar').children[0],squares=calendar.children[0].children;
   const today=squares.at(-1),detail=calendar.children[2];
   assert.equal(today.tagName,'button');
@@ -101,7 +93,7 @@ test('音符高低音交替练习合并连续天数，断一天后重新计数�
     {clef:'treble', day:-3}, {clef:'bass', day:-2}, {clef:'treble', day:-1},
     {clef:'bass'}, {clef:'treble'}, {clef:'treble', day:-10}
   ]);
-  assert.deepEqual(values(app), ['6', '100%', '5 天', '4 天']);
+  assert.deepEqual(values(app), ['6', '100%', '5', '100%']);
   const statistics = app.window.TonaloomModules.get('sight').statistics;
   assert.equal(statistics('all', atDay(1)).streak, 4);
   assert.equal(statistics('all', atDay(2)).streak, 0);
@@ -115,10 +107,11 @@ test('音符近 7、30、90 天与全部时间同步筛选总数、表现、误�
     {clef:'bass', day:-29}, {clef:'treble', day:-30, chosen:16},
     {clef:'bass', day:-89}, {clef:'treble', day:-90}
   ]);
+  assert.deepEqual(values(app), ['7', '71%', '7', '50%']);
   for (const [range, answered, correct, wrong] of [[7,2,1,1], [30,4,3,1], [90,6,4,2], ['all',7,5,2]]) {
-    await period(app, range);
-    assert.deepEqual(values(app), [String(answered), Math.round(100*correct/answered)+'%', answered+' 天', '1 天']);
     const s = view(app, range);
+    assert.equal(s.totals.answered, answered);
+    assert.equal(s.totals.correct, correct);
     assert.equal(s.byInterval.reduce((sum,row) => sum+row.answered,0), answered);
     assert.equal(s.confusions.reduce((sum,row) => sum+row.count,0), wrong);
     const squares = app.get('stats-calendar').children[0].children[0].children;
@@ -132,13 +125,12 @@ test('音符表现保留同位置三种升降形式的合计，误认和历史�
     {clef:'treble', actual:15}, {clef:'treble', actual:16},
     {clef:'treble', actual:17, chosen:15}, {clef:'bass', actual:51, chosen:52}
   ], {clef:'both', accidentals:true});
-  const rows = app.get('stats-intervals').children[0].children;
+  const stats = view(app), rows = stats.byInterval.filter(row => row.answered > 0);
   assert.equal(rows.length, 2);
-  assert(rows.some(row => row.textContent.includes('高音谱号 · D4') && row.textContent.includes('67%  ·  2/3')));
-  assert(rows.some(row => row.textContent.includes('低音谱号 · D4') && row.textContent.includes('0%  ·  0/1')));
-  const confused = app.get('stats-confusions').textContent;
-  assert.match(confused, /高音谱号 · D4♭ → 高音谱号 · D4/);
-  assert.match(confused, /低音谱号 · D4 → 低音谱号 · D4♯/);
+  assert(rows.some(row => row.clef === 'treble' && row.answered === 3 && row.correct === 2));
+  assert(rows.some(row => row.clef === 'bass' && row.answered === 1 && row.correct === 0));
+  assert(stats.confusions.some(row => row.clef === 'treble' && row.actual === 17 && row.chosen === 15));
+  assert(stats.confusions.some(row => row.clef === 'bass' && row.actual === 51 && row.chosen === 52));
 });
 
 test('音符昨日错题和到期复习按实际谱号与升降号设置显示，历史仍包含全部设置下的作答', async t => {
@@ -161,11 +153,10 @@ test('切换音符与其他三类统计后标题和内容更新，筛选、查�
   const before = [...app.database.records];
   for (const mode of ['harmonic', 'melodic', 'staff']) {
     await app.click('stats-'+mode);
-    assert.equal(app.get('stats-performance-title').textContent, '各音程表现');
-    assert.equal(app.get('stats-confusions-title').textContent, '易混淆音程');
+    assert.equal(app.get('stats-current-module-title').textContent, app.window.TonaloomModules.get(mode).name);
     assert.equal(values(app)[0], '0');
-    await app.click('stats-sight'); await period(app, 7);
-    assert.equal(values(app)[0], '2');
+    await app.click('stats-sight');
+    assert.deepEqual(values(app), ['2', '50%', '1', '50%']);
   }
   assert.deepEqual([...app.database.records], before);
   const reloaded = await createApp({database:app.database});
@@ -182,14 +173,20 @@ test('共用统计仍保留另外三类的正确率、旋律上下行、乐器�
     review.record({actual:7, chosen:6, direction:1, timbre:'guitar', now:NOW-1000});
     review.record({actual:7, chosen:7, direction:-1, timbre:'piano', now:NOW});
     await app.settle(); await app.click('stats-'+mode);
-    assert.deepEqual(values(app), ['2', '50%', '1 天', '1 天']);
-    assert.equal(app.get('stats-performance-title').textContent, '各音程表现');
-    const text = app.get('stats-intervals').textContent;
+    assert.deepEqual(values(app), ['2', '50%', '1', '50%']);
+    const stats = app.window.IntervalStats.readReview(app.window.TonaloomModules.get(mode).reviewManager(), app.window.TonaloomModules.get(mode).enabled(), 'all', NOW);
+    assert.deepEqual([stats.recent7.answered, stats.recent7.correct], [2, 1]);
+    assert(stats.confusions.some(row => row.actual === 7 && row.chosen === 6));
     if (mode === 'melodic') {
-      assert.match(text, /↑ 纯五度0%  ·  0\/1/);
-      assert.match(text, /↓ 纯五度100%  ·  1\/1/);
-      assert.match(app.get('stats-confusions').textContent, /↑ 纯五度 → 三全音/);
-    } else assert.match(text, /纯五度50%  ·  1\/2/);
+      const up = stats.byDirection.find(row => row.semi === 7 && row.direction === 1);
+      const down = stats.byDirection.find(row => row.semi === 7 && row.direction === -1);
+      assert.deepEqual([up.correct, up.answered], [0, 1]);
+      assert.deepEqual([down.correct, down.answered], [1, 1]);
+      assert(stats.directionConfusions.some(row => row.direction === 1 && row.actual === 7 && row.chosen === 6));
+    } else {
+      const row = stats.byInterval.find(item => item.semi === 7);
+      assert.deepEqual([row.correct, row.answered], [1, 2]);
+    }
   }
 });
 

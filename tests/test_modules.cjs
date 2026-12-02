@@ -43,7 +43,7 @@ test('四模块共用入口仍能进入对应设置和返回首页，不产生�
   assert.deepEqual(after.staffInterval.review, before.staffInterval.review);
 });
 
-test('统计全部十六种切换路径中，清空与日期选择始终作用于当前类别', async t => {
+test('统计全部十六种切换路径中，清空只作用于当前类别且摘要固定显示全部时间', async t => {
   const modes = ['harmonic', 'melodic', 'sight', 'staff'];
   for (const from of modes) for (const to of modes) {
     const app = await appFor(t), before = await app.backup();
@@ -51,9 +51,7 @@ test('统计全部十六种切换路径中，清空与日期选择始终作用�
     assert.equal(app.window.TonaloomModules.statisticsMode, to);
     assert.equal(app.get('stats-current-module-title').textContent, app.window.TonaloomModules.get(to).name);
     for (const mode of modes) assert.equal(app.get('stats-'+mode).getAttribute('aria-pressed'), String(mode === to));
-    app.get('stats-period').value = '7';
-    app.get('stats-period').dispatchEvent({type:'change'}); await app.settle();
-    assert.equal(app.get('stats-performance-title').textContent, to === 'sight' ? '各音符表现' : '各音程表现');
+    assert.equal(app.get('stats-summary').children[0].children.length,4);
     await app.click('clear-review');
     const after = await app.backup();
     for (const [mode, field] of [['harmonic','harmonic'],['melodic','melodic'],['sight','sight'],['staff','staffInterval']]) {

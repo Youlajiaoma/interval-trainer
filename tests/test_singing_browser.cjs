@@ -226,8 +226,9 @@ async function installMicrophone(page) {
       assert.equal(await live(page), 0, '页面退出关闭麦克风');
       assert.equal(await page.locator('#singing-listener').getAttribute('data-state'), 'idle');
       await page.click('#open-settings'); await page.click('#singing-open-stats');
-      assert.equal(await page.locator('#stats-performance-title').innerText(), '各音高表现');
-      assert.match(await page.locator('#stats-intervals').innerText(), /C/);
+      assert.equal(await page.locator('#stats-current-module-title').innerText(), '模唱');
+      assert.equal(await page.locator('#stats-summary .stats-kpi').count(), 4);
+      assert.equal(await page.locator('#stats-period, #stats-trend, #stats-intervals, #stats-confusions').count(), 0);
       await page.keyboard.press('Escape'); await page.waitForSelector('#stats-dialog', {state:'hidden'});
       await page.click('#back-home'); await page.click('#home-singing'); await page.click('#open-settings');
       await page.click('#daily-singing-plus'); await page.waitForFunction(()=>TonaloomDailyTasks.progress('singing').target===10);
