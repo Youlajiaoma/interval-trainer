@@ -45,7 +45,7 @@ with sync_playwright() as p:
     page.wait_for_function('''async()=>{
       const recordings=await caches.open('interval-trainer-harmony-recordings-v1');
       const sources=TonaloomHarmonySongs.flatMap(song=>['melody','harmony','guitar'].map(id=>song.stems[id]));
-      return TonaloomHarmonySongs.length===2 && sources.every(Boolean) &&
+      return TonaloomHarmonySongs.length===3 && sources.every(Boolean) &&
         (await Promise.all(sources.map(src=>recordings.match(new URL(src,document.baseURI).href)))).every(Boolean);
     }''',timeout=30000)
     page.wait_for_function("async()=>(await (await caches.open('interval-trainer-harmony-transports-v1')).keys()).length>0",timeout=30000)
@@ -84,9 +84,21 @@ with sync_playwright() as p:
     assert second_partial=={'status':206,'length':100},second_partial
     page.locator('#back-home').click()
     page.locator('#harmony-directory').wait_for(state='visible')
+    page.locator('#harmony-directory button').nth(2).click()
+    page.wait_for_function("document.getElementById('harmony-audio').duration>1 && !document.getElementById('harmony-audio').paused && document.getElementById('harmony-audio').currentTime>.03")
+    assert page.locator('#harmony-track-title').inner_text()=='再回首'
+    assert page.evaluate('harmonyDecodeCount')==0,'Third song must play from its prepared local stems'
+    third_melody=page.evaluate('TonaloomHarmonySongs[2].stems.melody')
+    third_partial=page.evaluate('''async(src)=>{
+      const response=await fetch(src,{headers:{Range:'bytes=44-143'}});
+      return {status:response.status,length:(await response.arrayBuffer()).byteLength};
+    }''',third_melody)
+    assert third_partial=={'status':206,'length':100},third_partial
+    page.locator('#back-home').click()
+    page.locator('#harmony-directory').wait_for(state='visible')
     page.locator('#back-home').click()
     page.locator('#home-screen').wait_for(state='visible')
-    print(f'PASS: both songs play offline after reload, no decoding, local start {local_start} ms, offline range seeking')
+    print(f'PASS: all three songs play offline after reload, no decoding, local start {local_start} ms, offline range seeking')
     page.locator('#home-harmonic').click()
     assert page.locator('.answer-button').count()==13
     assert page.evaluate('JSON.parse(window.IntervalPwaStorageAdapter.getItem("interval-trainer-review-v1")).totalAnswers')==1

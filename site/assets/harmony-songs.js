@@ -15,6 +15,13 @@
       guitar:'assets/harmony-practice/li-hua-zai-kai-fang/guitar.wav?v=a1c3d36916d9'
     }), tracks:Object.freeze([
       Object.freeze({id:'ensemble', title:'梨花再开放', mix:Object.freeze(['melody','harmony','guitar'])})
+    ])}),
+    Object.freeze({id:'zai-hui-shou', title:'再回首', stems:Object.freeze({
+      melody:'assets/harmony-practice/zai-hui-shou/melody.wav?v=f7c8610f218b',
+      harmony:'assets/harmony-practice/zai-hui-shou/harmony.wav?v=6c4f9a0ea837',
+      guitar:'assets/harmony-practice/zai-hui-shou/guitar.wav?v=4c08798a6a6a'
+    }), tracks:Object.freeze([
+      Object.freeze({id:'ensemble', title:'再回首', mix:Object.freeze(['melody','harmony','guitar'])})
     ])})
   ]);
 })(typeof window !== 'undefined' ? window : self);
