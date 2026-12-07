@@ -7,13 +7,14 @@ const {createApp,createMemoryDatabase} = require('./helpers/app-harness.cjs');
 const {keys,reviewStore,sightSession} = require('./helpers/fixtures.cjs');
 const tasksKey = 'tonaloom-daily-tasks-v1', ids = ['harmonic','melodic','sight','staff'];
 function config(enabled = ids, target = 10) {
-  return {...Object.fromEntries(ids.map(id => [id,{enabled:enabled.includes(id),target:enabled.includes(id)?target:0}])),singing:{enabled:false,target:0}};
+  return {...Object.fromEntries(ids.map(id => [id,{enabled:enabled.includes(id),target:enabled.includes(id)?target:0}])),
+    singing:{enabled:false,target:0},'chord-degree':{enabled:false,target:0}};
 }
 async function appFor(t,options) {
   const app = await createApp(options); t.after(() => app.assertNoErrors()); return app;
 }
-const settingsDialog = id => ({harmonic:'settings-dialog',melodic:'settings-dialog',sight:'sight-settings-dialog',staff:'staff-interval-settings',singing:'singing-settings'})[id];
-const settingsDone = id => ({harmonic:'settings-done',melodic:'settings-done',sight:'sight-settings-done',staff:'staff-interval-settings-done',singing:'singing-settings-done'})[id];
+const settingsDialog = id => ({harmonic:'settings-dialog',melodic:'settings-dialog',sight:'sight-settings-dialog',staff:'staff-interval-settings',singing:'singing-settings','chord-degree':'chord-degree-settings'})[id];
+const settingsDone = id => ({harmonic:'settings-done',melodic:'settings-done',sight:'sight-settings-done',staff:'staff-interval-settings-done',singing:'singing-settings-done','chord-degree':'chord-degree-settings-done'})[id];
 async function openDaily(app,id='harmonic') {
   const module = app.window.TonaloomModules.get(id);
   if (!module.isActive?.()) await app.click(module.homeId);
@@ -48,8 +49,8 @@ test('daily goals autosave independently per module',async t => {
   }
 
   const database = createMemoryDatabase(), app = await appFor(t,{database});
-  const expectedTargets = Object.fromEntries(['harmonic','melodic','sight','staff','singing'].map(id=>[id,0]));
-  for (const id of ['harmonic','melodic','sight','staff','singing']) {
+  const expectedTargets = Object.fromEntries(['harmonic','melodic','sight','staff','singing','chord-degree'].map(id=>[id,0]));
+  for (const id of ['harmonic','melodic','sight','staff','singing','chord-degree']) {
     await openDaily(app,id);
     const prefix = 'daily-' + id;
     assert.equal(app.get(prefix+'-target').textContent,'0');

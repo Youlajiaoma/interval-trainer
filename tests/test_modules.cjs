@@ -13,9 +13,9 @@ async function appFor(t) {
 
 test('模块目录保留原有存储、记录范围及备份字段，新增独立每日任务设置', async t => {
   const app = await appFor(t), catalog = app.window.TonaloomModules;
-  assert.deepEqual(Array.from(catalog.storageKeys).sort(), [...Object.values(keys),'tonaloom-daily-tasks-v1','tonaloom-singing-settings-v1','tonaloom-singing-review-v1'].sort());
+  assert.deepEqual(Array.from(catalog.storageKeys).sort(), [...Object.values(keys),'tonaloom-daily-tasks-v1','tonaloom-singing-settings-v1','tonaloom-singing-review-v1','tonaloom-chord-degree-settings-v1','tonaloom-chord-degree-history-v1'].sort());
   assert.deepEqual(Array.from(catalog.reviewDefinitions, item => item.maxIndex), [12, 12, 62, 62, 12, 11]);
-  assert.deepEqual(Array.from(catalog.list, item => item.backupField), ['harmonic', 'melodic', 'sight', 'staffInterval', 'singing']);
+  assert.deepEqual(Array.from(catalog.list, item => item.backupField), ['harmonic', 'melodic', 'sight', 'staffInterval', 'singing','chordDegree']);
   assert.equal(app.window.IntervalPwaStorage.REVIEW_KEY, keys.harmonic);
   assert.equal(app.window.IntervalPwaStorage.SIGHT_TREBLE_KEY, keys.treble);
   assert.equal(app.window.IntervalPwaStorage.STAFF_REVIEW_KEY, keys.staff);
@@ -43,8 +43,8 @@ test('四模块共用入口仍能进入对应设置和返回首页，不产生�
   assert.deepEqual(after.staffInterval.review, before.staffInterval.review);
 });
 
-test('统计全部十六种切换路径中，清空只作用于当前类别且摘要固定显示全部时间', async t => {
-  const modes = ['harmonic', 'melodic', 'sight', 'staff'];
+test('统计切换可访问全部六个模块，清空只作用于当前类别且摘要固定显示全部时间', async t => {
+  const modes = ['harmonic', 'melodic', 'sight', 'staff', 'singing', 'chord-degree'];
   for (const from of modes) for (const to of modes) {
     const app = await appFor(t), before = await app.backup();
     await app.click('home-stats'); await app.click('stats-'+from); await app.click('stats-'+to);
@@ -59,5 +59,7 @@ test('统计全部十六种切换路径中，清空只作用于当前类别且�
       else if (mode === 'sight') assert.equal(after.sight.treble.totalAnswers+after.sight.bass.totalAnswers, 0);
       else assert.equal((mode === 'staff' ? after[field].review : after[field]).totalAnswers, 0);
     }
+    if (to === 'chord-degree') assert.equal(after.chordDegree.history.totalAnswers,0);
+    else assert.deepEqual(after.chordDegree,before.chordDegree);
   }
 });

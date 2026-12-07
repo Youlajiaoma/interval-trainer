@@ -3,7 +3,8 @@
   'use strict';
   const modules = root.TonaloomModules, key = modules.dailyTasksKey;
   const $ = id => document.getElementById(id), maximum = Math.floor(Number.MAX_SAFE_INTEGER / 10) * 10;
-  const relevant = new Set([key,...modules.reviewDefinitions.map(item => item.key)]), counts = new Map();
+  const relevant = new Set([key,...modules.list.flatMap(module =>
+    module.dailyReviewKeys?.length ? module.dailyReviewKeys : module.reviews.map(item => item.key))]), counts = new Map();
   let storage, editingId = 'harmonic', draftTarget = 0, midnightTimer, savePromise;
   const pendingTargets = new Map();
   function validTarget(value) { return Number.isSafeInteger(value) && value >= 0 && value <= maximum && value % 10 === 0; }
@@ -20,15 +21,16 @@
   }
   function answered(module, now) {
     const today = root.IntervalReview.dayKey(now);
-    return module.reviews.reduce((total,item) => {
-      const saved = storage?.getItem(item.key), previous = counts.get(item.key);
+    const keys = module.dailyReviewKeys?.length ? module.dailyReviewKeys : module.reviews.map(item => item.key);
+    return keys.reduce((total,reviewKey) => {
+      const saved = storage?.getItem(reviewKey), previous = counts.get(reviewKey);
       if (previous && previous.saved === saved && previous.day === today) return total + previous.count;
       let count = 0;
       try {
         const value = JSON.parse(saved || 'null')?.daily?.[today]?.answered;
         if (Number.isSafeInteger(value) && value >= 0) count = value;
       } catch { /* Existing record recovery handles invalid saved data. */ }
-      counts.set(item.key,{saved,day:today,count});
+      counts.set(reviewKey,{saved,day:today,count});
       return total + count;
     },0);
   }

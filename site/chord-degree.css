@@ -1,0 +1,153 @@
+.chord-degree-practice {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 10px 0 30px;
+}
+
+.chord-degree-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1.6vw, 10px);
+  margin: 0 auto 16px;
+}
+
+.chord-degree-card {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 58px;
+  aspect-ratio: 1.5;
+  padding: 5px 3px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  touch-action: manipulation;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+
+.chord-degree-card:active { transform: scale(.98); }
+.chord-degree-card.is-revealed {
+  color: var(--color-accent-hover);
+  background: var(--color-accent-soft);
+  border-color: rgba(168, 140, 255, .55);
+}
+.chord-degree-prompt,
+.chord-degree-answer {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: clamp(12px, 2.2vw, 18px);
+  font-weight: 680;
+  line-height: 1.25;
+}
+
+.chord-degree-actions { display: flex; justify-content: flex-end; }
+.chord-degree-actions .play-primary { min-width: 132px; min-height: 48px; }
+
+.chord-degree-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 5px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.chord-degree-mode-switch button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: 650;
+  transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+
+.chord-degree-mode-switch button[aria-pressed="true"] {
+  color: var(--color-accent-hover);
+  background: var(--color-accent-soft);
+  border-color: rgba(168, 140, 255, .32);
+}
+
+.chord-degree-key-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -3px 0 12px;
+  color: var(--color-muted);
+  font-size: var(--font-size-secondary);
+}
+
+.chord-degree-key-heading .subtle-button { min-height: 36px; }
+
+.chord-degree-key-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.chord-degree-key {
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 4px;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: 620;
+  transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+
+.chord-degree-key[aria-pressed="true"] {
+  color: var(--color-accent-hover);
+  background: var(--color-accent-soft);
+  border-color: rgba(168, 140, 255, .45);
+}
+
+.chord-degree-key:disabled,
+.chord-degree-select-all:disabled { opacity: .65; }
+
+@media (max-width: 620px) {
+  .chord-degree-practice { padding-top: 4px; }
+  body.chord-degree-active .app-viewport {
+    display: flex;
+    min-height: 100dvh;
+  }
+  body.chord-degree-active .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  body.chord-degree-active #chord-degree-practice {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 4px;
+  }
+  body.chord-degree-active .chord-degree-grid {
+    flex: 1 0 auto;
+    align-content: space-evenly;
+    grid-template-rows: repeat(5, auto);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  body.chord-degree-active .chord-degree-card {
+    min-height: 0;
+    height: clamp(58px, 8dvh, 76px);
+    aspect-ratio: auto;
+    padding-inline: 2px;
+  }
+  .chord-degree-prompt,
+  .chord-degree-answer { font-size: clamp(11px, 3.4vw, 14px); }
+  .chord-degree-mode-switch { gap: 5px; }
+  .chord-degree-mode-switch button { padding-inline: 5px; font-size: 13px; }
+}

@@ -12,13 +12,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png?v=2.11.0" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-192.png?v=2.11.0">
-  <link rel="stylesheet" href="styles.css?v=2.22.0">
-  <link rel="stylesheet" href="sight.css?v=2.22.0">
-  <link rel="stylesheet" href="singing.css?v=2.22.0">
-  <link rel="stylesheet" href="harmony-practice.css?v=2.22.0-local-audio3">
-  <link rel="stylesheet" href="theme.css?v=2.22.0-ui7">
-  <link rel="stylesheet" href="splash.css?v=2.22.0">
-  <script src="splash.js?v=2.22.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2.23.0">
+  <link rel="stylesheet" href="sight.css?v=2.23.0">
+  <link rel="stylesheet" href="singing.css?v=2.23.0">
+  <link rel="stylesheet" href="harmony-practice.css?v=2.23.0-local-audio3">
+  <link rel="stylesheet" href="chord-degree.css?v=2.23.0-cards20-space">
+  <link rel="stylesheet" href="theme.css?v=2.23.0-ui7">
+  <link rel="stylesheet" href="splash.css?v=2.23.0">
+  <script src="splash.js?v=2.23.0" defer></script>
 </head>
 <body>
   <div class="splash-screen" id="splash-screen" aria-hidden="true">
@@ -34,7 +35,7 @@
     <header class="app-header">
       <h1>Tonaloom</h1>
       <div class="app-version" aria-label="程序版本和构建编号">
-        <span id="app-version">2.22.0</span>
+        <span id="app-version">2.23.0</span>
         <span id="app-build">本地开发版</span>
       </div>
     </header>
@@ -75,6 +76,13 @@
     <span class="home-module-arrow" id="home-staff-interval-marker" aria-hidden="true">→</span>
   </button>
       </div></section>
+      <section class="home-category" aria-labelledby="category-theory"><h3 class="home-category-title" id="category-theory">乐理</h3><div class="home-modules">
+        <button class="home-module" id="home-chord-degree" type="button">
+          <span class="home-module-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13h32M8 24h32M8 35h32"/><circle cx="15" cy="13" r="3" fill="currentColor"/><circle cx="26" cy="24" r="3" fill="currentColor"/><circle cx="37" cy="35" r="3" fill="currentColor"/></svg></span>
+          <span class="home-module-text"><strong>调内和弦</strong></span>
+          <span class="home-module-arrow" id="home-chord-degree-marker" aria-hidden="true">→</span>
+        </button>
+      </div></section>
       <nav class="home-tools" aria-label="主页工具">
         <button class="home-stats-link" id="home-stats" type="button">练习统计 <span aria-hidden="true">↗</span></button>
       </nav>
@@ -114,6 +122,10 @@
             <button class="next-button hidden" id="next-question" type="button">下一题 <span aria-hidden="true">→</span></button>
         </div>
       </section>
+    </main>
+    <main id="chord-degree-practice" class="chord-degree-practice hidden" aria-label="调内和弦闪卡练习">
+      <div id="chord-degree-grid" class="chord-degree-grid" role="group" aria-label="20张调内和弦闪卡"></div>
+      <div class="chord-degree-actions"><button id="chord-degree-next-group" class="play-primary hidden" type="button">下一组 →</button></div>
     </main>
     <main id="sight-practice" class="sight-practice hidden" aria-label="五线谱识谱练习">
       <div class="sight-meta"><span>第 <strong id="sight-count">01</strong>/20 音</span><span>答对 <strong id="sight-correct">0</strong> · <strong id="sight-accuracy">—</strong></span></div>
@@ -286,6 +298,31 @@
     </div>
     <div class="settings-footer"><button id="staff-interval-settings-done" class="settings-done" type="button">完成</button></div>
   </dialog>
+  <dialog class="settings-dialog module-settings-dialog chord-degree-settings" id="chord-degree-settings" aria-labelledby="chord-degree-settings-title">
+    <div class="settings-header"><h2 id="chord-degree-settings-title">调内和弦设置</h2></div>
+    <div class="settings-content">
+      <section class="settings-section">
+        <h3>练习方式</h3>
+        <div class="chord-degree-mode-switch" role="group" aria-label="闪卡练习方式">
+          <button id="chord-degree-mode-forward" type="button" aria-pressed="true">级数 → 和弦</button>
+          <button id="chord-degree-mode-reverse" type="button" aria-pressed="false">和弦 → 级数</button>
+        </div>
+      </section>
+      <section class="settings-section">
+        <div class="settings-section-title"><h3>本次练习的调</h3><span id="chord-degree-selected-count">已选 15 个调</span></div>
+        <div class="chord-degree-key-heading"><span>选择一个或多个大调</span><button id="chord-degree-select-all" class="subtle-button" type="button">全选</button></div>
+        <div id="chord-degree-key-options" class="chord-degree-key-options" role="group" aria-label="选择练习的大调"></div>
+        <p id="chord-degree-settings-error" class="daily-tasks-error hidden" role="alert"></p>
+      </section>
+      <section class="settings-section daily-task-section" id="daily-chord-degree-settings">
+        <h3>每日任务</h3>
+        <div class="daily-task-controls"><div class="daily-task-quantity" role="group" aria-label="调内和弦每日任务量"><button id="daily-chord-degree-minus" type="button" aria-label="调内和弦减少10题">−</button><span><output id="daily-chord-degree-target" aria-live="polite">0</output> 题/日</span><button id="daily-chord-degree-plus" type="button" aria-label="调内和弦增加10题">+</button></div></div>
+        <p id="daily-chord-degree-error" class="daily-tasks-error hidden" role="alert"></p>
+      </section>
+      <section class="settings-section stats-entry-section"><button id="chord-degree-open-stats" class="open-stats-button" type="button"><span><strong>练习统计</strong></span><span aria-hidden="true">›</span></button></section>
+    </div>
+    <div class="settings-footer"><button id="chord-degree-settings-done" class="settings-done" type="button">完成</button></div>
+  </dialog>
   <dialog id="stats-dialog" class="stats-dialog" aria-label="练习统计">
     <div class="stats-shell">
       <div id="stats-content" class="stats-content">
@@ -297,6 +334,7 @@
           <button id="stats-sight" type="button" aria-pressed="false">音符辨认</button>
           <button id="stats-staff" type="button" aria-pressed="false">音程辨认</button>
           <button id="stats-singing" type="button" aria-pressed="false">模唱</button>
+          <button id="stats-chord-degree" type="button" aria-pressed="false">调内和弦</button>
         </nav>
         <button id="stats-next" class="stats-module-arrow" type="button" aria-label="下一个训练项目">›</button>
         </div>
@@ -315,26 +353,28 @@
     </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="motion.js?v=2.22.0"></script>
+  <script src="motion.js?v=2.23.0"></script>
   <script src="logic.js"></script>
-  <script src="modules.js?v=2.22.0"></script>
+  <script src="modules.js?v=2.23.0"></script>
   <script src="assets/piano-samples.js"></script>
   <script src="assets/melodic-recordings.js"></script>
-  <script src="review.js?v=2.22.0"></script>
-  <script src="statistics.js?v=2.22.0-popover2"></script>
-  <script src="audio.js?v=2.22.0"></script>
+  <script src="review.js?v=2.23.0"></script>
+  <script src="statistics.js?v=2.23.0-popover2"></script>
+  <script src="audio.js?v=2.23.0"></script>
   <script src="storage.js"></script>
-  <script src="daily-tasks.js?v=2.22.0"></script>
-  <script src="pitch.js?v=2.22.0"></script>
-  <script src="singing.js?v=2.22.0"></script>
-  <script src="assets/harmony-songs.js?v=2.22.0-local-audio3"></script>
-  <script src="harmony-mix.js?v=2.22.0-local-audio3"></script>
-  <script src="harmony-practice.js?v=2.22.0-local-audio3"></script>
-  <script src="app.js?v=2.22.0-local-audio3"></script>
+  <script src="daily-tasks.js?v=2.23.0"></script>
+  <script src="chord-degree-data.js?v=2.23.0-cards20"></script>
+  <script src="chord-degree.js?v=2.23.0-cards20-space"></script>
+  <script src="pitch.js?v=2.23.0"></script>
+  <script src="singing.js?v=2.23.0"></script>
+  <script src="assets/harmony-songs.js?v=2.23.0-local-audio3"></script>
+  <script src="harmony-mix.js?v=2.23.0-local-audio3"></script>
+  <script src="harmony-practice.js?v=2.23.0-local-audio3"></script>
+  <script src="app.js?v=2.23.0-local-audio3"></script>
   <script src="vendor/vexflow-loader.js"></script>
-  <script src="sight.js?v=2.22.0"></script>
-  <script src="staff-interval.js?v=2.22.0"></script>
-  <script src="build-info.js?v=2.22.0"></script>
+  <script src="sight.js?v=2.23.0"></script>
+  <script src="staff-interval.js?v=2.23.0"></script>
+  <script src="build-info.js?v=2.23.0"></script>
   <script src="pwa-register.js"></script>
 </body>
 </html>

@@ -25,8 +25,10 @@
   function renderSummary(s) {
     const t=s.totals,grid=create('div','stats-kpi-list');
     const recent7=s.recent7||{answered:0,correct:0};
-    const cards=[['答题总数',String(t.answered)],['正确率',fmtPct(t.correct,t.answered)],
-      ['练习天数',String(s.practiceDays)],['近七天正确率',fmtPct(recent7.correct,recent7.answered)]];
+    const cards=[[s.totalLabel||'答题总数',String(t.answered)],
+      ['正确率',s.accuracyUnavailable?'—':fmtPct(t.correct,t.answered)],
+      ['练习天数',String(s.practiceDays)],
+      ['近七天正确率',s.accuracyUnavailable?'—':fmtPct(recent7.correct,recent7.answered)]];
     for(const [title,value] of cards){
       const c=create('div','stats-kpi');c.append(create('span','stats-kpi-label',title),create('strong','stats-kpi-value',value));grid.appendChild(c);
     }
@@ -77,7 +79,8 @@
       square.classList.add('is-selected');square.setAttribute('aria-pressed','true');
       const [year,month,day]=d.day.split('-').map(Number),date=`${year} 年 ${month} 月 ${day} 日`;
       detail.textContent=d.answered
-        ? `${date} · 答题 ${d.answered} 题 · 正确 ${d.correct} 题 · 正确率 ${fmtPct(d.correct,d.answered)}`
+        ? s.accuracyUnavailable ? `${date} · 翻看闪卡 ${d.answered} 张`
+          : `${date} · 答题 ${d.answered} 题 · 正确 ${d.correct} 题 · 正确率 ${fmtPct(d.correct,d.answered)}`
         : `${date} · 没有练习记录`;
       detail.classList.remove('hidden');
       activeCalendarDetail={square,detail};positionDetail(square);
@@ -86,7 +89,9 @@
       const square=create('button','stats-heat');square.type='button';
       const n=d.answered;
       square.dataset.level=String(n===0?0:activityLevels.get(Number(n))||1);
-      square.setAttribute('aria-label',`${d.day}：${n} 题，正确率 ${fmtPct(d.correct,n)}，点击查看详情`);
+      square.setAttribute('aria-label',s.accuracyUnavailable
+        ? `${d.day}：翻看闪卡 ${n} 张，点击查看详情`
+        : `${d.day}：${n} 题，正确率 ${fmtPct(d.correct,n)}，点击查看详情`);
       square.setAttribute('aria-controls','stats-calendar-detail');square.setAttribute('aria-pressed','false');
       square.addEventListener('click',()=>showDetail(d,square));
       daysEl.appendChild(square);

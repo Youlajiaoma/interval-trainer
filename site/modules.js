@@ -16,10 +16,13 @@
       sessionKey:'tonaloom-staff-interval-v1', reviews:[{key:'tonaloom-staff-interval-review-v1', maxIndex:12}]},
     {id:'singing', name:'模唱', homeId:'home-singing', statsId:'stats-singing', backupField:'singing',
       settingsKey:'tonaloom-singing-settings-v1', optionalGoal:true,
-      reviews:[{key:'tonaloom-singing-review-v1', maxIndex:11}]}
-  ].map(item => Object.freeze({...item, reviews:Object.freeze(item.reviews.map(Object.freeze))}));
+      reviews:[{key:'tonaloom-singing-review-v1', maxIndex:11}]},
+    {id:'chord-degree', name:'调内和弦', homeId:'home-chord-degree', statsId:'stats-chord-degree', backupField:'chordDegree',
+      settingsKey:'tonaloom-chord-degree-settings-v1', optionalGoal:true,
+      dailyReviewKeys:['tonaloom-chord-degree-history-v1'], reviews:[]}
+  ].map(item => Object.freeze({...item, dailyReviewKeys:Object.freeze([...(item.dailyReviewKeys||[])]), reviews:Object.freeze(item.reviews.map(Object.freeze))}));
   const list = Object.freeze(definitions), implementations = new Map();
-  // Listening activities share navigation, without answer counts or review data.
+  // Home activities share one navigation catalog; some do not have answer reviews.
   const activities = Object.freeze([...list, Object.freeze({id:'harmony-practice', name:'和声练唱', homeId:'home-harmony-practice'})]);
   let statisticsMode = 'harmonic', showStatistics = null;
   function definition(id) {
@@ -31,7 +34,7 @@
     list, activities, settingsKey, dailyTasksKey,
     reviewDefinitions:Object.freeze(list.flatMap(module => module.reviews)),
     storageKeys:Object.freeze([dailyTasksKey,...new Set(list.flatMap(module =>
-      [...module.reviews.map(review => review.key), module.settingsKey, module.sessionKey].filter(Boolean)))]),
+      [...module.reviews.map(review => review.key), ...module.dailyReviewKeys, module.settingsKey, module.sessionKey].filter(Boolean)))]),
     get(id) { return Object.freeze({...definition(id), ...implementations.get(id)}); },
     register(id, behavior) {
       definition(id);

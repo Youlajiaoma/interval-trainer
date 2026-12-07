@@ -34,7 +34,7 @@ module.exports=async function navigationChecks(browser){
       await page.setViewportSize({width,height:800});
     }
     const entries=await page.evaluate(()=>TonaloomModules.list.map(m=>({id:m.id,home:m.homeId})));
-    const settings={harmonic:['settings-dialog','open-stats'],melodic:['settings-dialog','open-stats'],sight:['sight-settings-dialog','sight-open-stats'],staff:['staff-interval-settings','staff-open-stats'],singing:['singing-settings','singing-open-stats']};
+    const settings={harmonic:['settings-dialog','open-stats'],melodic:['settings-dialog','open-stats'],sight:['sight-settings-dialog','sight-open-stats'],staff:['staff-interval-settings','staff-open-stats'],singing:['singing-settings','singing-open-stats'],'chord-degree':['chord-degree-settings','chord-degree-open-stats']};
     let statsButtonStyle=null;
     for(const entry of entries){
       await page.click('#'+entry.home);await position(1);
@@ -75,7 +75,7 @@ module.exports=async function navigationChecks(browser){
       assert.equal(await page.locator('.stats-mode-switch .active').innerText(),await page.evaluate(id=>TonaloomModules.get(id).name,mode.id));
       const visible=await page.locator('.stats-mode-switch').evaluate(nav=>[...nav.children].filter(child=>{const a=child.getBoundingClientRect(),b=nav.getBoundingClientRect();return a.left>=b.left-1 && a.right<=b.right+1;}).length);
       assert.equal(visible,1,'顶部一次只显示一个训练项目');
-      if(mode.id!=='singing')await page.click('#stats-next');
+      if(mode.id!=='chord-degree')await page.click('#stats-next');
     }
     assert(await page.locator('#stats-next').isDisabled());
     await page.click('#stats-harmonic');
