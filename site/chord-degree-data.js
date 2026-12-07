@@ -58,8 +58,8 @@
     const forward = mode === 'degree-to-chord';
     return Object.freeze({
       mode,keyId,keyLabel:key.label,degree,degreeName:degreeNames[degree],chord:chord.name,
-      prompt:forward ? `${key.label}调 ${degree + 1}级` : `${key.label}调 ${chord.name}`,
-      answer:forward ? chord.name : String(degree + 1)
+      prompt:forward ? `${key.label}调 ${degree + 1}级` : `${key.label}调 ${chord.root}`,
+      answer:forward ? chord.root : String(degree + 1)
     });
   }
   function randomIndex(length,random) {
@@ -83,7 +83,7 @@
     const {keyId,degree} = eligible[randomIndex(eligible.length,random)];
     return questionFor(mode,keyId,degree);
   }
-  function createGroup(mode,selectedKeyIds,random = Math.random,size = 20) {
+  function createGroup(mode,selectedKeyIds,random = Math.random,size = 30) {
     if (!Number.isSafeInteger(size) || size < 1) throw new RangeError('闪卡组数量无效');
     const candidates = candidatesFor(mode,selectedKeyIds), group = [];
     let previous = null;

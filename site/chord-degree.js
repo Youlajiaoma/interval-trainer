@@ -5,7 +5,7 @@
   const modules = root.TonaloomModules, data = root.TonaloomChordDegreeData;
   const definition = modules.get('chord-degree'), preferenceKey = definition.settingsKey;
   const historyKey = definition.dailyReviewKeys[0];
-  const groupSize = 20;
+  const groupSize = 30;
   let storage, active = false, mode = 'degree-to-chord', preferences, questions = [], revealed = [], seen = [];
   let historyWrites = Promise.resolve();
 
