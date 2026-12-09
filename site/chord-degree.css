@@ -43,15 +43,6 @@
   line-height: 1.25;
 }
 
-.chord-degree-actions {
-  display: flex;
-  flex: 0 0 48px;
-  align-items: flex-end;
-  justify-content: flex-end;
-  min-height: 48px;
-}
-.chord-degree-actions .play-primary { min-width: 132px; min-height: 48px; }
-
 .chord-degree-mode-switch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -151,7 +142,7 @@
     align-content: stretch;
     grid-template-rows: repeat(10, minmax(0, 1fr));
     gap: 4px;
-    margin: 0 0 6px;
+    margin: 0;
   }
   body.chord-degree-active .chord-degree-card {
     min-height: 0;

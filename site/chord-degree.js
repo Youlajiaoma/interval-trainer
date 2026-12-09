@@ -6,7 +6,9 @@
   const definition = modules.get('chord-degree'), preferenceKey = definition.settingsKey;
   const historyKey = definition.dailyReviewKeys[0];
   const groupSize = 30;
+  const groupAdvanceDelay = 800;
   let storage, active = false, mode = 'degree-to-chord', preferences, questions = [], revealed = [], seen = [];
+  let groupAdvanceTimer = null;
   let historyWrites = Promise.resolve();
 
   function validObject(value) { return value && typeof value === 'object' && !Array.isArray(value); }
@@ -120,9 +122,23 @@
       renderCard(index,card);
       grid.appendChild(card);
     });
-    $('chord-degree-next-group').classList.add('hidden');
+  }
+  function cancelGroupAdvance() {
+    if (groupAdvanceTimer === null) return;
+    clearTimeout(groupAdvanceTimer);
+    groupAdvanceTimer = null;
+  }
+  function scheduleGroupAdvance() {
+    if (!active || groupAdvanceTimer !== null || !revealed.length || !revealed.every(Boolean)) return;
+    groupAdvanceTimer = setTimeout(() => {
+      groupAdvanceTimer = null;
+      if (!active || !revealed.every(Boolean)) return;
+      if ($('chord-degree-settings').open || $('stats-dialog').open) return;
+      startNewGroup();
+    },groupAdvanceDelay);
   }
   function startNewGroup() {
+    cancelGroupAdvance();
     questions = data.createGroup(mode,preferences.keys,Math.random,groupSize);
     revealed = Array(groupSize).fill(false);
     seen = Array(groupSize).fill(false);
@@ -135,8 +151,9 @@
     if (!seen[index]) {
       seen[index] = true;
       recordPractice();
-      if (seen.every(Boolean)) $('chord-degree-next-group').classList.remove('hidden');
     }
+    if (revealed.every(Boolean)) scheduleGroupAdvance();
+    else cancelGroupAdvance();
   }
   function renderMode() {
     $('chord-degree-mode-forward').setAttribute('aria-pressed',String(mode === 'degree-to-chord'));
@@ -174,6 +191,7 @@
     $('chord-degree-select-all').setAttribute('aria-pressed',String(preferences.keys.length === data.keys.length));
   }
   function openSettings() {
+    cancelGroupAdvance();
     renderKeys();
     renderMode();
     $('chord-degree-settings-error').classList.add('hidden');
@@ -197,6 +215,7 @@
   function leave() {
     if (!active) return;
     active = false;
+    cancelGroupAdvance();
     document.body.classList.remove('chord-degree-active');
     if ($('chord-degree-settings').open) root.TonaloomMotion.close($('chord-degree-settings'));
     $('chord-degree-practice').classList.add('hidden');
@@ -220,9 +239,8 @@
   function init() {
     storage = root.IntervalPwaStorageAdapter;
     preferences = readPreferences(); mode = preferences.mode;
-    $('chord-degree-next-group').addEventListener('click',() => {
-      if (active && seen.length === groupSize && seen.every(Boolean)) startNewGroup();
-    });
+    $('chord-degree-settings').addEventListener('close',scheduleGroupAdvance);
+    $('stats-dialog').addEventListener('close',scheduleGroupAdvance);
     $('chord-degree-mode-forward').addEventListener('click',() => setMode('degree-to-chord'));
     $('chord-degree-mode-reverse').addEventListener('click',() => setMode('chord-to-degree'));
     $('chord-degree-select-all').addEventListener('click',() => {

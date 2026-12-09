@@ -72,7 +72,7 @@ test('两种闪卡方向都只显示音名，并生成30张卡片的一组',() =
   }
 });
 
-test('30张闪卡可翻回正面，只显示音名，首次揭晓才记数',async t => {
+test('30张闪卡只显示音名，首次揭晓记数，全部翻开后自动进入下一组',async t => {
   const app = await createApp(); t.after(() => app.assertNoErrors());
   await app.click('home-chord-degree');
   assert.equal(app.get('practice-mode-title').textContent,'调内和弦');
@@ -89,14 +89,12 @@ test('30张闪卡可翻回正面，只显示音名，首次揭晓才记数',asyn
     '手机端卡片间距保持紧凑');
   assert.match(readSource('chord-degree.css'),/height:\s*100%/,
     '卡片随网格单元放大');
-  assert.match(readSource('chord-degree.css'),/\.chord-degree-actions\s*\{[^}]*min-height:\s*48px/s,
-    '始终为下一组按钮保留底部位置');
   const html = readSource('index.html');
   const practiceMarkup = html.slice(html.indexOf('<main id="chord-degree-practice"'),html.indexOf('<main id="sight-practice"'));
   assert(!practiceMarkup.includes('chord-degree-mode-'),'练习页不显示模式选择');
+  assert(!practiceMarkup.includes('chord-degree-next-group'),'练习页不显示下一组按钮');
   assert.equal(cards[0].getAttribute('aria-expanded'),'false');
   assert.equal(app.audioEvents.filter(event => event.type === 'start').length,0,'进入闪卡不应播放声音');
-  assert(app.get('chord-degree-next-group').classList.contains('hidden'),'新的一组尚未完成时不显示下一组');
   cards[0].click(); await app.settle();
   assert.equal(cards[0].getAttribute('aria-expanded'),'true');
   assert.match(cards[0].textContent,/^[A-G](?:♯|♭)?$/,'正向答案只显示音名，不显示和弦性质');
@@ -108,12 +106,16 @@ test('30张闪卡可翻回正面，只显示音名，首次揭晓才记数',asyn
     '翻回再揭晓不重复记录');
   for (const card of cards.slice(1)) { card.click(); await app.settle(); }
   assert.equal(app.window.TonaloomModules.get('chord-degree').statistics('all',app.clock.now).totals.answered,30);
-  assert(!app.get('chord-degree-next-group').classList.contains('hidden'),'30张都揭晓后显示下一组');
-  await app.click('chord-degree-next-group');
+  assert(cards.every(card => card.getAttribute('aria-expanded') === 'true'),'必须30张都处于答案面才自动换组');
+  cards[0].click(); await app.settle();
+  await app.advance(800);
+  assert.equal(app.get('chord-degree-grid').querySelectorAll('button')[0],cards[0],'卡片翻回题面时取消自动换组');
+  cards[0].click(); await app.settle();
+  await app.advance(800);
   const nextCards = app.get('chord-degree-grid').querySelectorAll('button');
   assert.equal(nextCards.length,30);
+  assert.notEqual(nextCards[0],cards[0],'30张全部翻到答案面并短暂停留后自动生成下一组');
   assert(nextCards.every(card => card.getAttribute('aria-expanded') === 'false'));
-  assert(app.get('chord-degree-next-group').classList.contains('hidden'),'新一组开始后隐藏下一组');
 
   await app.click('open-settings');
   assert(app.get('chord-degree-settings').open);
