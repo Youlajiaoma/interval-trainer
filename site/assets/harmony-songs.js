@@ -22,6 +22,13 @@
       guitar:'assets/harmony-practice/zai-hui-shou/guitar.wav?v=4c08798a6a6a'
     }), tracks:Object.freeze([
       Object.freeze({id:'ensemble', title:'再回首', mix:Object.freeze(['melody','harmony','guitar'])})
+    ])}),
+    Object.freeze({id:'bei-jing-de-dong-tian', title:'北京的冬天', stems:Object.freeze({
+      melody:'assets/harmony-practice/bei-jing-de-dong-tian/melody.wav?v=ff0af3071e48',
+      harmony:'assets/harmony-practice/bei-jing-de-dong-tian/harmony.wav?v=6a949f8c706b',
+      guitar:'assets/harmony-practice/bei-jing-de-dong-tian/guitar.wav?v=cdd34ca79327'
+    }), tracks:Object.freeze([
+      Object.freeze({id:'ensemble', title:'北京的冬天', mix:Object.freeze(['melody','harmony','guitar'])})
     ])})
   ]);
 })(typeof window !== 'undefined' ? window : self);

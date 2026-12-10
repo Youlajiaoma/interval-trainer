@@ -46,7 +46,7 @@ test('歌曲直达三轨播放器并默认循环，返回目录和主页停止�
   assert(!readSource('index.html').includes('id="harmony-balance-input"'));
   for(const id of ['harmony-previous','harmony-next','harmony-track-number'])assert(app.get(id).classList.contains('hidden'));
   await app.click('back-home');assert(!app.get('harmony-directory').classList.contains('hidden'));
-  assert.equal(app.get('harmony-directory').children.length,3);assert(media.paused);assert.equal(media.src,'');
+  assert.equal(app.get('harmony-directory').children.length,4);assert(media.paused);assert.equal(media.src,'');
   await app.click('back-home');assert(!app.get('home-screen').classList.contains('hidden'));assert(state.released>0);
   assert.deepEqual(app.database.records,before);
 });
@@ -54,7 +54,7 @@ test('歌曲直达三轨播放器并默认循环，返回目录和主页停止�
 test('梨花再开放目录项使用本地旋律、和声、吉他三轨播放',async t=>{
   const {app,media,choose,state}=await setup(t);
   await app.click('home-harmony-practice');
-  assert.equal(app.get('harmony-directory').children.length,3);
+  assert.equal(app.get('harmony-directory').children.length,4);
   await choose(1);
   const song=app.window.TonaloomHarmonySongs[1];
   assert.equal(song.title,'梨花再开放');
@@ -68,12 +68,27 @@ test('梨花再开放目录项使用本地旋律、和声、吉他三轨播放',
 test('再回首目录项使用本地旋律、和声、吉他三轨播放',async t=>{
   const {app,media,choose,state}=await setup(t);
   await app.click('home-harmony-practice');
-  assert.equal(app.get('harmony-directory').children.length,3);
+  assert.equal(app.get('harmony-directory').children.length,4);
   await choose(2);
   const song=app.window.TonaloomHarmonySongs[2];
   assert.equal(song.id,'zai-hui-shou');
   assert.equal(song.title,'再回首');
   assert.equal(app.get('harmony-track-title').textContent,'再回首');
+  assert(!media.paused);assert(media.loop);
+  assert.deepEqual([...state.prepared.at(-1)],[...Object.values(song.stems)]);
+  await app.click('back-home');
+  assert(media.paused);assert.equal(media.src,'');
+});
+
+test('北京的冬天目录项使用本地旋律、和声、吉他三轨播放',async t=>{
+  const {app,media,choose,state}=await setup(t);
+  await app.click('home-harmony-practice');
+  assert.equal(app.get('harmony-directory').children.length,4);
+  await choose(3);
+  const song=app.window.TonaloomHarmonySongs[3];
+  assert.equal(song.id,'bei-jing-de-dong-tian');
+  assert.equal(song.title,'北京的冬天');
+  assert.equal(app.get('harmony-track-title').textContent,'北京的冬天');
   assert(!media.paused);assert(media.loop);
   assert.deepEqual([...state.prepared.at(-1)],[...Object.values(song.stems)]);
   await app.click('back-home');

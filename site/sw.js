@@ -1,21 +1,21 @@
 /* The shared version file supplies the app version and deployment build ID. */
 importScripts('./build-info.js');
-importScripts('./assets/harmony-songs.js?v=2.23.2-local-audio3');
-const CACHE_NAME = `interval-trainer-pwa-v${self.TonaloomBuildInfo.version}-${self.TonaloomBuildInfo.build}-local-audio3-ui7-popover2-cards30-auto-next`;
+importScripts('./assets/harmony-songs.js?v=2.23.3-local-audio4');
+const CACHE_NAME = `interval-trainer-pwa-v${self.TonaloomBuildInfo.version}-${self.TonaloomBuildInfo.build}-local-audio4-ui7-popover2-cards30-auto-next`;
 const ROOT = self.registration.scope;
 const AUDIO_CACHE = 'interval-trainer-recordings-v1';
 const HARMONY_CACHE = 'interval-trainer-harmony-recordings-v1';
 const HARMONY_FILES = [...new Set(self.TonaloomHarmonySongs.flatMap(song =>
   [...Object.values(song.stems || {}),...song.tracks.map(track => track.src)].filter(src => typeof src === 'string' && src.startsWith('assets/harmony-practice/'))))];
 const CORE_FILES = [
-  './motion.js?v=2.23.2',
-  './','./index.html','./styles.css?v=2.23.2','./sight.css?v=2.23.2','./theme.css?v=2.23.2-ui7','./logic.js','./modules.js?v=2.23.2',
-  './splash.css?v=2.23.2','./splash.js?v=2.23.2',
-  './review.js?v=2.23.2','./statistics.js?v=2.23.2-popover2','./audio.js?v=2.23.2','./storage.js','./app.js?v=2.23.2-local-audio3','./vendor/vexflow-loader.js','./sight.js?v=2.23.2','./staff-interval.js?v=2.23.2','./build-info.js','./build-info.js?v=2.23.2',
+  './motion.js?v=2.23.3',
+  './','./index.html','./styles.css?v=2.23.3','./sight.css?v=2.23.3','./theme.css?v=2.23.3-ui7','./logic.js','./modules.js?v=2.23.3',
+  './splash.css?v=2.23.3','./splash.js?v=2.23.3',
+  './review.js?v=2.23.3','./statistics.js?v=2.23.3-popover2','./audio.js?v=2.23.3','./storage.js','./app.js?v=2.23.3-local-audio4','./vendor/vexflow-loader.js','./sight.js?v=2.23.3','./staff-interval.js?v=2.23.3','./build-info.js','./build-info.js?v=2.23.3',
   './pwa-register.js','./update.html','./manifest.webmanifest','./vendor/vexflow.js',
-  './daily-tasks.js?v=2.23.2','./pitch.js?v=2.23.2','./singing.js?v=2.23.2','./singing.css?v=2.23.2',
-  './chord-degree-data.js?v=2.23.2-cards30-auto-next','./chord-degree.js?v=2.23.2-cards30-auto-next','./chord-degree.css?v=2.23.2-cards30-auto-next',
-  './assets/harmony-songs.js?v=2.23.2-local-audio3','./harmony-mix.js?v=2.23.2-local-audio3','./harmony-practice.js?v=2.23.2-local-audio3','./harmony-practice.css?v=2.23.2-local-audio3',
+  './daily-tasks.js?v=2.23.3','./pitch.js?v=2.23.3','./singing.js?v=2.23.3','./singing.css?v=2.23.3',
+  './chord-degree-data.js?v=2.23.3-cards30-auto-next','./chord-degree.js?v=2.23.3-cards30-auto-next','./chord-degree.css?v=2.23.3-cards30-auto-next',
+  './assets/harmony-songs.js?v=2.23.3-local-audio4','./harmony-mix.js?v=2.23.3-local-audio4','./harmony-practice.js?v=2.23.3-local-audio4','./harmony-practice.css?v=2.23.3-local-audio4',
   './assets/piano-samples.js','./assets/melodic-recordings.js',
   './icons/icon-192.png?v=2.11.0','./icons/icon-512.png?v=2.11.0',
   './LICENSE_AUDIO_GPL2.txt','./UPSTREAM_AUDIO_COPYRIGHT.txt','./LICENSE_SIGHT_CLEF.txt','./LICENSE_VEXFLOW_MIT.txt'
